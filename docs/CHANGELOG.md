@@ -2,6 +2,12 @@
 
 All notable changes to Lumora Press are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- The installer's success screen now warns when the `.htaccess` file is missing (usually because a file manager or FTP client hid it during upload) or when the web server doesn't seem to be using it, which otherwise only showed up as "Direct access is not permitted." on `/admin/` at the first login. The check never blocks installation, and the log-in link stays available.
+
 ## [1.2.0] — 2026-11-14
 
 ### Bundled versions

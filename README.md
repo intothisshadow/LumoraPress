@@ -99,11 +99,12 @@ The installer checks all of the above before doing anything else and shows a cle
 
 ## Installation
 
-1. Point your web server's document root at this directory (`LumoraPress/`), or at a subdirectory of it if you're hosting Lumora Press alongside other sites (e.g. `https://example.com/blog/`) — both are supported, and the installer detects which one it's running under automatically.
-2. Visit the site in a browser. If no configuration exists yet, you will be redirected to the installer automatically.
-3. Follow the two-step installer: database connection details, then site name, timezone, language, and the administrator account.
-4. The `install/` directory is removed automatically once installation succeeds (permissions allowing — if it can't be removed, the success page tells you to delete it by hand, and the admin Dashboard keeps showing a reminder until it's gone — including if a manual update ever restores it).
-5. Log in at `/admin/` (or `/blog/admin/` etc. for a subdirectory install).
+1. Upload or extract every file, including `.htaccess` in the same folder as `index.php`. Files whose names start with a dot are hidden by default in many file managers and FTP clients, so turn on "show hidden files" first. Without it the front page loads but the admin area doesn't.
+2. Point your web server's document root at this directory (`LumoraPress/`), or at a subdirectory of it if you're hosting Lumora Press alongside other sites (e.g. `https://example.com/blog/`) — both are supported, and the installer detects which one it's running under automatically.
+3. Visit the site in a browser. If no configuration exists yet, you will be redirected to the installer automatically.
+4. Follow the two-step installer: database connection details, then site name, timezone, language, and the administrator account.
+5. The `install/` directory is removed automatically once installation succeeds (permissions allowing — if it can't be removed, the success page tells you to delete it by hand, and the admin Dashboard keeps showing a reminder until it's gone — including if a manual update ever restores it).
+6. Log in at `/admin/` (or `/blog/admin/` etc. for a subdirectory install).
 
 Want to keep a "coming soon" page up at the site's URL while you install and configure things? Drop a static `index.html` in the same directory as `index.php` before you start — it takes over the site root instead of the app (or the installer) for as long as it's there. Delete it whenever you're ready to go live; every other URL, including the installer and `/admin/`, is unaffected the whole time.
 

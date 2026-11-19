@@ -25,6 +25,7 @@ use LumoraPress\Core\Http\SiteUrl;
 use LumoraPress\Core\InstallerCleanup;
 use LumoraPress\Core\PressConfig;
 use LumoraPress\Core\RequirementsCheck;
+use LumoraPress\Core\RewriteCheck;
 use LumoraPress\Core\Security\ContentSecurityPolicy;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Core\Security\SessionManager;
@@ -239,6 +240,13 @@ if ($method === 'POST' && ($_POST['step'] ?? '') === '2') {
                 // install/ removes views/success.php (and this script)
                 // too — safe on Unix while the process still holds the
                 // open inode. The placeholder is substituted afterward.
+                // Never blocks installation: any failure here just means no warning is shown.
+                try {
+                    $rewriteWarnings = (new RewriteCheck($root))->warnings($siteUrl);
+                } catch (Throwable) {
+                    $rewriteWarnings = [];
+                }
+
                 ob_start();
                 require __DIR__ . '/views/success.php';
                 $successHtml = (string) ob_get_clean();
