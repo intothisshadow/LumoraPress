@@ -138,17 +138,8 @@ final class MediaService
             throw new RuntimeException('File type is not allowed.');
         }
 
-        $mimeType = mime_content_type($file['tmp_name']) ?: '';
-
-        if (!$this->isAllowedMimeType($mimeType)) {
-            throw new RuntimeException('File type could not be verified.');
-        }
-
-        $year = date('Y');
-        $month = date('m');
-        $safeName = $this->sanitizeFilename(pathinfo($file['name'], PATHINFO_FILENAME));
-        $filename = $safeName . '-' . bin2hex(random_bytes(4)) . '.' . $extension;
-        $relativePath = "{$year}/{$month}/{$filename}";
+        $mimeType = $this->verifiedMimeType($file['tmp_name']);
+        $relativePath = $this->newRelativePath($file['name'], $extension);
 
         if (!$this->storage->put($file['tmp_name'], $relativePath)) {
             throw new RuntimeException('Unable to move the uploaded file.');
@@ -196,6 +187,75 @@ final class MediaService
         $this->hooks?->doAction('media_saved', $media);
 
         return $media;
+    }
+
+    /**
+     * Adds a file the application itself wrote to a temporary location, such as one
+     * unpacked from an import archive, under the same size and type rules as an upload.
+     * The source file is moved.
+     *
+     * @return array<string, mixed>
+     */
+    public function addLocalFile(string $sourcePath, string $fileName, int $uploadedByUserId, ?int $folderId = null): array
+    {
+        $size = is_file($sourcePath) ? (int) filesize($sourcePath) : null;
+
+        if ($size === null) {
+            throw new RuntimeException('The file could not be read.');
+        }
+
+        if ($size > self::MAX_FILE_SIZE) {
+            throw new RuntimeException('File exceeds the maximum upload size.');
+        }
+
+        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+        if (!$this->isAllowedExtension($extension)) {
+            throw new RuntimeException('File type is not allowed.');
+        }
+
+        $mimeType = $this->verifiedMimeType($sourcePath);
+        $relativePath = $this->newRelativePath($fileName, $extension);
+        $destination = $this->storage->absolutePath($relativePath);
+
+        if (!is_dir(dirname($destination)) && !mkdir(dirname($destination), 0755, true) && !is_dir(dirname($destination))) {
+            throw new RuntimeException('Unable to store the file.');
+        }
+
+        if (!rename($sourcePath, $destination)) {
+            throw new RuntimeException('Unable to store the file.');
+        }
+
+        $dimensions = str_starts_with($mimeType, 'image/') ? getimagesize($destination) : false;
+
+        return $this->registerExistingFile(
+            relativePath: $relativePath,
+            fileName: $fileName,
+            mimeType: $mimeType,
+            fileSize: $size,
+            width: is_array($dimensions) ? $dimensions[0] : null,
+            height: is_array($dimensions) ? $dimensions[1] : null,
+            uploadedByUserId: $uploadedByUserId,
+            folderId: $folderId,
+        );
+    }
+
+    private function verifiedMimeType(string $path): string
+    {
+        $mimeType = mime_content_type($path) ?: '';
+
+        if (!$this->isAllowedMimeType($mimeType)) {
+            throw new RuntimeException('File type could not be verified.');
+        }
+
+        return $mimeType;
+    }
+
+    private function newRelativePath(string $fileName, string $extension): string
+    {
+        $safeName = $this->sanitizeFilename(pathinfo($fileName, PATHINFO_FILENAME));
+
+        return date('Y') . '/' . date('m') . '/' . $safeName . '-' . bin2hex(random_bytes(4)) . '.' . $extension;
     }
 
     /**

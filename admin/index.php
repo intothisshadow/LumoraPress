@@ -555,6 +555,7 @@ $menu = [
                     'downloads-add' => ['label' => 'Add New', 'icon' => '🆕', 'capability' => 'upload_files', 'route' => 'downloads/add-new', 'group' => 'Downloads'],
                     'downloads-github' => ['label' => 'Import from GitHub', 'icon' => '🐙', 'capability' => 'upload_files', 'route' => 'downloads/import-github', 'group' => 'Downloads'],
                     'downloads-categories' => ['label' => 'Categories', 'icon' => '📁', 'capability' => 'upload_files', 'route' => 'downloads/categories', 'group' => 'Downloads'],
+                    'downloads-export-import' => ['label' => 'Export / Import', 'icon' => '📤', 'capability' => 'manage_options', 'route' => 'downloads/export-import', 'group' => 'Downloads'],
                 ] : []),
                 ...($linkDirectoryActive ? [
                     'links-all' => ['label' => 'All Links', 'icon' => '📋', 'capability' => 'upload_files', 'route' => 'link-directory/all-links', 'group' => 'Link Directory'],
@@ -583,6 +584,8 @@ $menu = [
                 'add-new' => ['label' => 'Add New', 'icon' => '🆕', 'capability' => 'upload_files'],
                 'import-github' => ['label' => 'Import from GitHub', 'icon' => '🐙', 'capability' => 'upload_files'],
                 'categories' => ['label' => 'Categories', 'icon' => '📁', 'capability' => 'upload_files'],
+                // An export holds every download, including trashed ones, so it needs an administrator.
+                'export-import' => ['label' => 'Export / Import', 'icon' => '📤', 'capability' => 'manage_options'],
             ],
         ],
     ] : []),

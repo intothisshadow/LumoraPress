@@ -613,6 +613,32 @@ final class DownloadService
     }
 
     /**
+     * Every download, trashed ones included, oldest first.
+     *
+     * @return array<int, Download>
+     */
+    public function listAllForExport(): array
+    {
+        return array_map($this->hydrate(...), $this->database->fetchAll('SELECT * FROM ' . $this->table() . ' ORDER BY id ASC'));
+    }
+
+    /**
+     * Gives an imported download the dates and trash state it had where it came from.
+     */
+    public function restoreHistory(int $id, DateTimeImmutable $createdAt, DateTimeImmutable $updatedAt, ?DateTimeImmutable $trashedAt): void
+    {
+        $this->database->execute(
+            'UPDATE ' . $this->table() . ' SET created_at = :created_at, updated_at = :updated_at, trashed_at = :trashed_at WHERE id = :id',
+            [
+                'created_at' => $createdAt->format('Y-m-d H:i:s'),
+                'updated_at' => $updatedAt->format('Y-m-d H:i:s'),
+                'trashed_at' => $trashedAt?->format('Y-m-d H:i:s'),
+                'id' => $id,
+            ],
+        );
+    }
+
+    /**
      * One query, grouped in PHP — a small dataset, not Posts-scale.
      * Categories ordered alphabetically; uncategorized downloads grouped last.
      *
