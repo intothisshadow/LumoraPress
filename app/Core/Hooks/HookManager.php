@@ -71,6 +71,24 @@ final class HookManager
         return $value;
     }
 
+    /**
+     * @return array{0: array<string, array<int, list<callable>>>, 1: array<string, array<int, list<callable>>>}
+     */
+    public function snapshot(): array
+    {
+        return [$this->actions, $this->filters];
+    }
+
+    /**
+     * Drops everything registered since snapshot() was taken.
+     *
+     * @param array{0: array<string, array<int, list<callable>>>, 1: array<string, array<int, list<callable>>>} $snapshot
+     */
+    public function restore(array $snapshot): void
+    {
+        [$this->actions, $this->filters] = $snapshot;
+    }
+
     public function hasAction(string $hook): bool
     {
         return !empty($this->actions[$hook]);

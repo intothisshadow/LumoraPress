@@ -15,6 +15,7 @@
 
 declare(strict_types=1);
 
+use LumoraPress\Controllers\Admin\ThemesController;
 use LumoraPress\Controllers\CommentInteractionController;
 use LumoraPress\Controllers\CommentSubscriptionController;
 use LumoraPress\Controllers\SiteController;
@@ -51,6 +52,10 @@ use LumoraPress\Core\Menus\Menus;
 use LumoraPress\Core\Plugin\PluginRegistry;
 use LumoraPress\Core\PluginManager;
 use LumoraPress\Core\PressConfig;
+use LumoraPress\Core\Recovery\ExtensionType;
+use LumoraPress\Core\Recovery\FatalErrorReporter;
+use LumoraPress\Core\Recovery\RecoverySession;
+use LumoraPress\Core\Recovery\RecoveryStore;
 use LumoraPress\Core\Security\Auth;
 use LumoraPress\Core\Security\ContentSecurityPolicy;
 use LumoraPress\Core\Security\SecurityHeaders;
@@ -87,6 +92,7 @@ use LumoraPress\Core\Theme\SiteBranding;
 use LumoraPress\Core\Theme\ThemeOptions;
 use LumoraPress\Core\Theme\HeaderImageRotation;
 use LumoraPress\Core\Theme\ThemeOptionsBridge;
+use LumoraPress\Core\Theme\ThemeBoot;
 use LumoraPress\Core\Theme\ThemeCompatibility;
 use LumoraPress\Core\Theme\ThemeRegistry;
 use LumoraPress\Core\Theme\ThemeRenderer;
@@ -191,6 +197,27 @@ $database = Database::connect(
 $config->bindDatabase($database);
 ActiveDatabase::set($database);
 
+$recoveryStore = new RecoveryStore($config);
+$fatalErrors = new FatalErrorReporter(
+    $recoveryStore,
+    LUMORA_ROOT,
+    // Built on demand and without the notification wrapper: this runs while the request is failing.
+    static function (string $subject, string $body) use ($config): void {
+        $to = trim((string) $config->option('admin_email', ''));
+
+        if (filter_var($to, FILTER_VALIDATE_EMAIL) !== false) {
+            (new NativeMailer($to))->send($to, $subject, $body);
+        }
+    },
+    // Only the saved address is trusted: a detected one comes from the request's Host header.
+    static function (string $token) use ($config): string {
+        $siteUrl = rtrim((string) $config->option('site_url', ''), '/');
+
+        return $siteUrl === '' ? '' : $siteUrl . '/admin/login?recovery=' . $token;
+    },
+);
+$errorHandler->setInterceptor($fatalErrors->handleFatal(...));
+
 // Must run before anything reads REMOTE_ADDR or HTTPS (site URL detection, secure
 // cookies, throttling), so the rest of the codebase sees the real visitor.
 $_SERVER = TrustedProxies::apply($_SERVER, TrustedProxies::parse((string) $config->option('trusted_proxies', '')));
@@ -232,6 +259,14 @@ $sessions = new SessionManager(
         : null,
 );
 $sessions->start();
+
+$recoverySession = new RecoverySession($recoveryStore);
+
+if (is_string($_GET['recovery'] ?? null)) {
+    $recoverySession->acceptLink($_GET['recovery']);
+}
+
+$recoveryPaused = $recoverySession->pausesExtensions();
 
 require LUMORA_ROOT . '/include/helpers.php';
 
@@ -304,10 +339,16 @@ $shortcodes = new ShortcodeManager();
 Shortcodes::set($shortcodes);
 require LUMORA_ROOT . '/include/shortcodes.php';
 
-$plugins = new PluginManager(LUMORA_ROOT . '/content/plugins');
+$plugins = new PluginManager(LUMORA_ROOT . '/content/plugins', $hooks);
 $activePlugins = $config->option('active_plugins', '[]');
 $activePlugins = is_string($activePlugins) ? (json_decode($activePlugins, true) ?: []) : (array) $activePlugins;
-$plugins->loadActive($activePlugins);
+$plugins->loadActive($activePlugins, $recoveryPaused ? $recoveryStore->failedSlugs(ExtensionType::Plugin) : []);
+
+// A plugin that throws while loading is reported and skipped, so the rest of the site keeps working.
+foreach ($plugins->failures() as $failedPlugin => $failure) {
+    $errorHandler->logCaught($failure);
+    $fatalErrors->report($failure, ['type' => ExtensionType::Plugin, 'slug' => (string) $failedPlugin]);
+}
 
 $pluginsPath = LUMORA_ROOT . '/content/plugins';
 $pluginRegistry = new PluginRegistry($pluginsPath, BasePath::get() . '/content/plugins', $activePlugins);
@@ -330,16 +371,26 @@ $theme = new ThemeRenderer(
     themesUrl: $themesUrl,
 );
 
-// A missing theme folder (deleted by hand, or the pre-0.10.0 "default" theme
-// an update removed) must fall back to the bundled theme, not break every page.
-if (!$theme->hasTheme($activeThemeSlug)) {
-    $activeThemeSlug = 'lumora-classic';
-}
+$themeCompatibility = new ThemeCompatibility($themesPath, (string) (require LUMORA_ROOT . '/version.php')['version']);
 
-$theme->setActiveTheme($activeThemeSlug);
 ActiveTheme::set($theme);
 require LUMORA_ROOT . '/include/theme.php';
-$theme->loadFunctions();
+
+// Set by the Themes screen once an activation is authorized, so the new theme's
+// functions.php is first run in place of the current one rather than beside it.
+$pendingTheme = null;
+
+if (isset($_GET['lp_activate_theme']) && is_string($_SESSION[ThemesController::PENDING_THEME_KEY] ?? null)) {
+    $pendingTheme = $_SESSION[ThemesController::PENDING_THEME_KEY];
+}
+
+$themeBoot = (new ThemeBoot($theme, $themeCompatibility, $hooks, $fatalErrors))->boot(
+    $activeThemeSlug,
+    $recoveryPaused ? $recoveryStore->failedSlugs(ExtensionType::Theme) : [],
+    $pendingTheme,
+    BasePath::get() . '/admin/appearance/themes',
+);
+$activeThemeSlug = $themeBoot->activeSlug;
 
 // Registered after loadFunctions() so a theme's functions.php can hook
 // 'register_theme_options' to add fields of its own.
@@ -349,7 +400,6 @@ do_action('register_theme_options', $themeOptions);
 ThemeOptionsBridge::set($themeOptions);
 
 $themes = new ThemeRegistry($themesPath, $themesUrl, $activeThemeSlug);
-$themeCompatibility = new ThemeCompatibility($themesPath, (string) (require LUMORA_ROOT . '/version.php')['version']);
 $themeInstaller = new ThemeInstaller($themesPath, $themes, $themeCompatibility);
 $themeFileEditor = new ThemeFileEditor($themesPath, LUMORA_ROOT . '/storage/theme-file-backups');
 
@@ -909,6 +959,10 @@ $kernel = new Kernel(
     errorLog: $errorLogReader,
     hooks: $hooks,
     plugins: $plugins,
+    recoveryStore: $recoveryStore,
+    recoverySession: $recoverySession,
+    fatalErrors: $fatalErrors,
+    themeBoot: $themeBoot,
     theme: $theme,
     widgets: $widgets,
     menus: $menus,
@@ -1139,7 +1193,7 @@ $router->get('/media/{id}/view', fn (array $params) => $site->mediaView($params)
 // templates echo directly rather than buffering, so the shortcode's own
 // content_html filter can't safely redirect() a POST from inside
 // itself — same reasoning as comment submission's own route above.
-if (in_array('contact-forms', $activePlugins, true)) {
+if (in_array('contact-forms', $plugins->loaded(), true)) {
     $router->post('/contact-form/{id}/submit', fn (array $params) => (new \LumoraPress\Plugins\ContactForms\ContactFormSubmissionHandler(
         $kernel->database,
         $tablePrefix,

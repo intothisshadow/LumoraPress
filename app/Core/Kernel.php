@@ -17,6 +17,10 @@ declare(strict_types=1);
 
 namespace LumoraPress\Core;
 
+use LumoraPress\Core\Recovery\FatalErrorReporter;
+use LumoraPress\Core\Recovery\RecoverySession;
+use LumoraPress\Core\Recovery\RecoveryStore;
+use LumoraPress\Core\Theme\ThemeBootResult;
 use LumoraPress\Core\Cache\CacheManager;
 use LumoraPress\Core\Database\Database;
 use LumoraPress\Core\Errors\ErrorHandler;
@@ -96,6 +100,10 @@ final class Kernel
         public readonly ErrorLogReader $errorLog,
         public readonly HookManager $hooks,
         public readonly PluginManager $plugins,
+        public readonly RecoveryStore $recoveryStore,
+        public readonly RecoverySession $recoverySession,
+        public readonly FatalErrorReporter $fatalErrors,
+        public readonly ThemeBootResult $themeBoot,
         public readonly ThemeRenderer $theme,
         public readonly WidgetManager $widgets,
         public readonly MenuManager $menus,

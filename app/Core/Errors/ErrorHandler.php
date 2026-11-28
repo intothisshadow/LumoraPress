@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace LumoraPress\Core\Errors;
 
+use Closure;
 use ErrorException;
 use Throwable;
 
@@ -30,6 +31,20 @@ final class ErrorHandler
         private readonly string $logDirectory,
         private readonly bool $debug = false,
     ) {
+    }
+
+    /** @var ?Closure(Throwable): bool */
+    private ?Closure $interceptor = null;
+
+    /**
+     * Runs after an uncaught error is logged. Returning true means it has sent
+     * the response itself.
+     *
+     * @param Closure(Throwable): bool $interceptor
+     */
+    public function setInterceptor(Closure $interceptor): void
+    {
+        $this->interceptor = $interceptor;
     }
 
     public function register(): void
@@ -57,7 +72,7 @@ final class ErrorHandler
     public function handleException(Throwable $exception): void
     {
         $this->log($exception);
-        $this->render($exception);
+        $this->respond($exception);
     }
 
     public function handleShutdown(): void
@@ -83,6 +98,23 @@ final class ErrorHandler
         );
 
         $this->log($exception);
+        $this->respond($exception);
+    }
+
+    /**
+     * Logs an error the caller recovered from.
+     */
+    public function logCaught(Throwable $exception): void
+    {
+        $this->log($exception);
+    }
+
+    private function respond(Throwable $exception): void
+    {
+        if ($this->interceptor !== null && ($this->interceptor)($exception)) {
+            return;
+        }
+
         $this->render($exception);
     }
 
@@ -143,11 +175,11 @@ final class ErrorHandler
             <html lang="en">
             <head>
                 <meta charset="utf-8">
-                <title>Something went wrong</title>
+                <title>Critical error</title>
             </head>
             <body>
-                <h1>Something went wrong</h1>
-                <p>An unexpected error occurred. Please try again later.</p>
+                <h1>There has been a critical error on this website</h1>
+                <p>Please try again later.</p>
             </body>
             </html>
             HTML;

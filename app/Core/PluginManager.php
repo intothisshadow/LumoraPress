@@ -17,6 +17,9 @@ declare(strict_types=1);
 
 namespace LumoraPress\Core;
 
+use LumoraPress\Core\Hooks\HookManager;
+use Throwable;
+
 /**
  * Discovers and loads plugins from content/plugins. Each plugin is a
  * directory containing a file of the same name (content/plugins/foo/foo.php)
@@ -29,33 +32,69 @@ final class PluginManager
     /** @var array<int, string> */
     private array $loaded = [];
 
+    /** @var array<string, Throwable> */
+    private array $failures = [];
+
     public function __construct(
         private readonly string $pluginsPath,
+        private readonly ?HookManager $hooks = null,
     ) {
     }
 
     /**
      * @param array<int, string> $activePlugins
+     * @param array<int, string> $paused Plugins held back by recovery mode.
      */
-    public function loadActive(array $activePlugins): void
+    public function loadActive(array $activePlugins, array $paused = []): void
     {
         foreach ($activePlugins as $plugin) {
-            $this->load($plugin);
+            if (!in_array($plugin, $paused, true)) {
+                $this->load($plugin);
+            }
         }
     }
 
+    /**
+     * Returns false for a missing plugin, or one that threw while loading; the
+     * latter is also listed in failures().
+     */
     public function load(string $plugin): bool
     {
-        $file = rtrim($this->pluginsPath, '/') . '/' . $plugin . '/' . $plugin . '.php';
-
-        if (!is_file($file)) {
+        if ($this->isMissing($plugin)) {
             return false;
         }
 
-        require_once $file;
+        $snapshot = $this->hooks?->snapshot();
+
+        try {
+            require_once $this->mainFile($plugin);
+        } catch (Throwable $exception) {
+            // Hooks registered before the failure may depend on code that never got defined.
+            if ($snapshot !== null) {
+                $this->hooks?->restore($snapshot);
+            }
+
+            $this->failures[$plugin] = $exception;
+
+            return false;
+        }
+
         $this->loaded[] = $plugin;
 
         return true;
+    }
+
+    public function isMissing(string $plugin): bool
+    {
+        return !is_file($this->mainFile($plugin));
+    }
+
+    /**
+     * @return array<string, Throwable>
+     */
+    public function failures(): array
+    {
+        return $this->failures;
     }
 
     /**
@@ -64,6 +103,11 @@ final class PluginManager
     public function loaded(): array
     {
         return $this->loaded;
+    }
+
+    private function mainFile(string $plugin): string
+    {
+        return rtrim($this->pluginsPath, '/') . '/' . $plugin . '/' . $plugin . '.php';
     }
 
     /**

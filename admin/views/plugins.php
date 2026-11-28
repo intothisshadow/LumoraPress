@@ -227,7 +227,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($form, $pluginU
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $form !== '' && $form !== 'set_list_view' && !in_array($form, $pluginUpdateForms, true)) {
     $csrfToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
-    $controller = new PluginsController($kernel->pluginRegistry, $kernel->pluginInstaller, $kernel->config);
+    $controller = new PluginsController($kernel->pluginRegistry, $kernel->pluginInstaller, $kernel->config, $kernel->plugins, $kernel->fatalErrors, $kernel->recoveryStore);
 
     $result = match ($form) {
         'activate_plugin' => $controller->activatePlugin($_POST, $csrfToken),
@@ -238,6 +238,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $form !== '' && $form !=
         'confirm_install_plugin' => $controller->confirmInstallPlugin($_POST, $csrfToken),
         'cancel_install_plugin' => $controller->cancelInstallPlugin($_POST, $csrfToken),
         'update_plugin' => $controller->updatePlugin($_POST, $_FILES, $csrfToken),
+        'resume_plugin' => $controller->resumePlugin($_POST, $csrfToken),
         default => null,
     };
 
@@ -261,6 +262,23 @@ if ($pendingToken !== null) {
     } catch (\Throwable $exception) {
         $error = $exception->getMessage();
         $pendingToken = null;
+    }
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    // Skipped while an update is replacing files, when a plugin can be briefly absent.
+    $missingPlugins = $kernel->updates->unfinishedInstall() === null
+        ? (new PluginsController($kernel->pluginRegistry, $kernel->pluginInstaller, $kernel->config, $kernel->plugins, $kernel->fatalErrors, $kernel->recoveryStore))->deactivateMissingPlugins()
+        : [];
+
+    if ($missingPlugins !== []) {
+        redirect(admin_url('plugins') . '?missing=' . urlencode(implode(',', $missingPlugins)));
+    }
+
+    $activationError = $kernel->fatalErrors->takeActivationError();
+
+    if ($activationError !== null) {
+        $error = 'The plugin was not activated because it caused a fatal error: ' . $activationError;
     }
 }
 
@@ -303,6 +321,17 @@ $pluginUpdatesLastCheckedAt = (int) $kernel->config->option('update_last_checked
 <?php if ($error !== null): ?>
     <div class="lp-alert lp-alert--error"><?= esc_html($error) ?></div>
 <?php endif; ?>
+
+<?php foreach (array_filter(explode(',', is_string($_GET['missing'] ?? null) ? $_GET['missing'] : '')) as $missingSlug): ?>
+    <div class="lp-alert lp-alert--warning">The plugin &ldquo;<?= esc_html($missingSlug) ?>&rdquo; was deactivated because its main file no longer exists.</div>
+<?php endforeach; ?>
+
+<?php if (isset($_GET['resumed'])): ?>
+    <div class="lp-alert lp-alert--success">Plugin resumed. It will be paused again if the error happens again.</div>
+<?php endif; ?>
+
+<?php $recoveryType = \LumoraPress\Core\Recovery\ExtensionType::Plugin; ?>
+<?php require __DIR__ . '/partials/extension-errors.php'; ?>
 
 <?php if (isset($_GET['plugin_updated'])): ?>
     <?php $pluginUpdatedStatus = UpdateStatus::tryFrom((string) ($_GET['status'] ?? '')); ?>

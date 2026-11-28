@@ -16,6 +16,7 @@
 /** @var \LumoraPress\Models\User $currentUser */
 
 use LumoraPress\Controllers\Admin\ThemesController;
+use LumoraPress\Core\Theme\ThemeBoot;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Models\UpdateStatus;
 
@@ -195,7 +196,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($form, $themeUp
 }
 
 if ($form !== '' && !in_array($form, $themeUpdateForms, true)) {
-    $controller = new ThemesController($kernel->themes, $kernel->themeInstaller, $kernel->config, $kernel->themeCompatibility);
+    $controller = new ThemesController($kernel->themes, $kernel->themeInstaller, $kernel->config, $kernel->themeCompatibility, $kernel->fatalErrors, $kernel->recoveryStore);
 
     $result = match ($form) {
         'activate_theme' => $controller->activateTheme($_POST, $csrfToken),
@@ -203,6 +204,7 @@ if ($form !== '' && !in_array($form, $themeUpdateForms, true)) {
         'bulk_delete_themes' => $controller->bulkDeleteThemes($_POST, $csrfToken),
         'update_theme' => $controller->updateTheme($_POST, $_FILES, $csrfToken),
         'install_theme' => $controller->installTheme($_FILES, $csrfToken),
+        'resume_theme' => $controller->resumeTheme($_POST, $csrfToken),
         default => null,
     };
 
@@ -212,6 +214,24 @@ if ($form !== '' && !in_array($form, $themeUpdateForms, true)) {
         }
 
         $error = $result->errorMessage;
+    }
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    $bootController = new ThemesController($kernel->themes, $kernel->themeInstaller, $kernel->config, $kernel->themeCompatibility, $kernel->fatalErrors, $kernel->recoveryStore);
+    $bootResult = $bootController->completeActivation($kernel->themeBoot);
+
+    // Skipped while an update is replacing files, when a theme can be briefly incomplete.
+    if ($bootResult === null && $kernel->updates->unfinishedInstall() === null) {
+        $bootResult = $bootController->revertBrokenTheme($kernel->themeBoot);
+    }
+
+    if ($bootResult !== null) {
+        if ($bootResult->redirectUrl !== null) {
+            redirect($bootResult->redirectUrl);
+        }
+
+        $error = $bootResult->errorMessage;
     }
 }
 
@@ -242,6 +262,23 @@ $hasBundledThemes = $kernel->updates->bundledThemeSlugs() !== [];
 <?php if ($error !== null): ?>
     <div class="lp-alert lp-alert--error"><?= esc_html($error) ?></div>
 <?php endif; ?>
+
+<?php if (is_string($_GET['theme_reverted'] ?? null)): ?>
+    <div class="lp-alert lp-alert--warning">
+        The theme &ldquo;<?= esc_html($_GET['theme_reverted']) ?>&rdquo; is missing required files (<?= esc_html(is_string($_GET['missing'] ?? null) ? $_GET['missing'] : '') ?>), so Lumora Classic is now the active theme. Restore the files, then activate it again.
+    </div>
+<?php endif; ?>
+
+<?php if ($kernel->themeBoot->missingFiles !== [] && $kernel->themeBoot->configuredSlug === ThemeBoot::FALLBACK_THEME): ?>
+    <div class="lp-alert lp-alert--error">Lumora Classic is missing required files (<?= esc_html(implode(', ', $kernel->themeBoot->missingFiles)) ?>). Upload them again or activate another theme.</div>
+<?php endif; ?>
+
+<?php if (isset($_GET['resumed'])): ?>
+    <div class="lp-alert lp-alert--success">Theme resumed. It will be paused again if the error happens again.</div>
+<?php endif; ?>
+
+<?php $recoveryType = \LumoraPress\Core\Recovery\ExtensionType::Theme; ?>
+<?php require dirname(__DIR__) . '/partials/extension-errors.php'; ?>
 
 <?php if (isset($_GET['theme_updated'])): ?>
     <?php $themeUpdatedStatus = UpdateStatus::tryFrom((string) ($_GET['status'] ?? '')); ?>
@@ -420,7 +457,7 @@ $hasBundledThemes = $kernel->updates->bundledThemeSlugs() !== [];
             ?>
             <div class="lp-theme-card<?= $info->isActive ? ' lp-theme-card--active' : '' ?>" data-lp-theme-card data-theme-search="<?= esc_attr($searchHaystack) ?>">
                 <div class="lp-theme-card__screenshot-wrap">
-                    <?php if (!$info->isActive): ?>
+                    <?php if (!$info->isActive && $info->slug !== ThemeBoot::FALLBACK_THEME): ?>
                         <label class="lp-theme-card__select">
                             <span class="lp-visually-hidden">Select "<?= esc_html($info->name) ?>"</span>
                             <input type="checkbox" name="theme_slugs[]" value="<?= esc_attr($info->slug) ?>" form="themes-bulk-form">
@@ -485,12 +522,14 @@ $hasBundledThemes = $kernel->updates->bundledThemeSlugs() !== [];
                                 <button type="button" class="lp-button lp-button--secondary" disabled>Preview</button>
                                 <button type="button" class="lp-button lp-button--primary" disabled>Activate</button>
                             <?php endif; ?>
-                            <form method="post" action="<?= esc_url(admin_url('appearance/themes')) ?>" class="lp-admin__inline-form" data-lp-confirm="Delete this theme permanently? This cannot be undone.">
-                                <?= $deleteCsrfField ?>
-                                <input type="hidden" name="form" value="delete_theme">
-                                <input type="hidden" name="slug" value="<?= esc_attr($info->slug) ?>">
-                                <button type="submit" class="lp-button lp-button--danger">Delete</button>
-                            </form>
+                            <?php if ($info->slug !== ThemeBoot::FALLBACK_THEME): ?>
+                                <form method="post" action="<?= esc_url(admin_url('appearance/themes')) ?>" class="lp-admin__inline-form" data-lp-confirm="Delete this theme permanently? This cannot be undone.">
+                                    <?= $deleteCsrfField ?>
+                                    <input type="hidden" name="form" value="delete_theme">
+                                    <input type="hidden" name="slug" value="<?= esc_attr($info->slug) ?>">
+                                    <button type="submit" class="lp-button lp-button--danger">Delete</button>
+                                </form>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -593,12 +632,14 @@ $hasBundledThemes = $kernel->updates->bundledThemeSlugs() !== [];
                                 <button type="button" class="lp-button lp-button--secondary" disabled>Preview</button>
                                 <button type="button" class="lp-button lp-button--primary" disabled>Activate</button>
                             <?php endif; ?>
-                            <form method="post" action="<?= esc_url(admin_url('appearance/themes')) ?>" class="lp-admin__inline-form" data-lp-confirm="Delete this theme permanently? This cannot be undone.">
-                                <?= $deleteCsrfField ?>
-                                <input type="hidden" name="form" value="delete_theme">
-                                <input type="hidden" name="slug" value="<?= esc_attr($info->slug) ?>">
-                                <button type="submit" class="lp-button lp-button--danger">Delete</button>
-                            </form>
+                            <?php if ($info->slug !== ThemeBoot::FALLBACK_THEME): ?>
+                                <form method="post" action="<?= esc_url(admin_url('appearance/themes')) ?>" class="lp-admin__inline-form" data-lp-confirm="Delete this theme permanently? This cannot be undone.">
+                                    <?= $deleteCsrfField ?>
+                                    <input type="hidden" name="form" value="delete_theme">
+                                    <input type="hidden" name="slug" value="<?= esc_attr($info->slug) ?>">
+                                    <button type="submit" class="lp-button lp-button--danger">Delete</button>
+                                </form>
+                            <?php endif; ?>
                         <?php endif; ?>
                         <form method="post" action="<?= esc_url(admin_url('appearance/themes')) ?>" enctype="multipart/form-data" class="lp-admin__inline-form lp-theme-details__update-form" data-lp-confirm="This will overwrite this theme's current files with the contents of the uploaded ZIP. Continue?">
                             <?= Csrf::field('update_theme_' . $info->slug) ?>

@@ -225,6 +225,19 @@ $sidebarPluginAlerts = apply_filters('admin_sidebar_alerts', [], $currentUser);
         >
             <span aria-hidden="true">&#9776;</span> Menu
         </button>
+        <?php if ($kernel->recoverySession->isActive()): ?>
+            <div class="lp-alert lp-alert--warning lp-recovery-banner" role="status">
+                <p>
+                    <strong>Recovery mode is on.</strong> Failing plugins and themes are paused for you only.
+                    Fix them on the <a href="<?= esc_url(admin_url('plugins')) ?>">Plugins</a> or <a href="<?= esc_url(admin_url('appearance/themes')) ?>">Themes</a> screen.
+                </p>
+                <form method="post" action="<?= esc_url(admin_url('dashboard')) ?>" class="lp-admin__inline-form">
+                    <?= \LumoraPress\Core\Security\Csrf::field('exit_recovery_mode') ?>
+                    <input type="hidden" name="form" value="exit_recovery_mode">
+                    <button type="submit" class="lp-button lp-button--secondary">Exit Recovery Mode</button>
+                </form>
+            </div>
+        <?php endif; ?>
         <?php if (count($breadcrumbs) > 1): ?>
             <nav class="lp-admin__breadcrumbs" aria-label="Breadcrumb">
                 <ol>

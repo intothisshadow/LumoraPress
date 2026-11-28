@@ -377,6 +377,18 @@ if (!$kernel->auth->check()) {
 
 $currentUser = $kernel->auth->user();
 
+$kernel->recoverySession->signedIn($currentUser->can('manage_options'));
+
+if (
+    ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
+    && ($_POST['form'] ?? null) === 'exit_recovery_mode'
+    && Csrf::verify('exit_recovery_mode', is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)
+) {
+    $kernel->recoverySession->end();
+    header('Location: ' . admin_url('dashboard'));
+    exit;
+}
+
 // Handled before routing so the toggle works identically from every admin
 // screen. Redirects back to REQUEST_URI, still unrouted at this point.
 if (
@@ -443,8 +455,9 @@ $subpage = is_string($_GET['subpage'] ?? null) ? $_GET['subpage'] : null;
 // the same way as top-level entries. Everything else stays flat.
 // Icons are purely decorative (see layout-header.php's aria-hidden
 // treatment), so plain emoji with no icon font/SVG dependency.
-$activePluginsRaw = $kernel->config->option('active_plugins', '[]');
-$activePlugins = is_string($activePluginsRaw) ? (json_decode($activePluginsRaw, true) ?: []) : (array) $activePluginsRaw;
+// What actually loaded, not what is saved as active: a missing, failed or paused
+// plugin must not leave screens behind that need its classes.
+$activePlugins = $kernel->plugins->loaded();
 // Font Awesome's settings page only appears under Appearance while active,
 // avoiding a dead menu entry pointing at an unloaded plugin class.
 $fontAwesomeActive = in_array('font-awesome', $activePlugins, true);

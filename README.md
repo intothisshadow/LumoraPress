@@ -164,6 +164,8 @@ Nothing else in Lumora Press core sets a cookie. A theme or plugin you install m
 
 ## Themes & Plugins
 
+If a plugin or theme breaks, the site keeps running where it can: a plugin that fails while loading is skipped, and a broken theme is replaced by Lumora Classic. When an error can't be skipped, you're emailed a recovery link that lets you sign in with the failing part paused and deactivate or fix it. Activating a plugin or theme that causes a fatal error is refused. See [Troubleshooting](docs/TROUBLESHOOTING.md) for details.
+
 Themes are built from familiar, traditional PHP template files (`header.php`, `footer.php`, `single.php`, `page.php`, `archive.php`, `functions.php`, and friends) — no block editor, no `theme.json`, no Full Site Editing. Plugins use a classic hook API (`add_action()`/`do_action()`/`add_filter()`/`apply_filters()`).
 
 ### Bundled plugins

@@ -6,6 +6,18 @@ All notable changes to Lumora Press are documented in this file.
 
 ### Added
 
+- A broken plugin or theme no longer takes the whole site down. One that fails while loading is skipped (a theme is replaced by Lumora Classic), and the Plugins or Themes screen shows the error with Resume and, for plugins, Deactivate. A fatal error that can't be skipped shows visitors a "critical error" page, and the administrator is emailed a recovery link (at most one a day, valid for 24 hours). Opening it and signing in starts recovery mode, which pauses the failing plugin or theme for that session only.
+- Activating a plugin or theme now loads it first: one that causes a fatal error stays inactive and the reason is shown.
+- A plugin whose main file no longer exists is deactivated when you open the Plugins screen, and an active theme missing a required file is replaced by Lumora Classic when you open the Themes screen. Both say what happened.
+
+### Changed
+
+- Lumora Classic can no longer be deleted from the Themes screen, because it is used when another theme stops working.
+
+### Fixed
+
+- Admin screens belonging to a missing plugin, including all of Maintenance &rsaquo; Tools for some plugins, no longer fail with a server error.
+
 - The installer's success screen now warns when the `.htaccess` file is missing (usually because a file manager or FTP client hid it during upload) or when the web server doesn't seem to be using it, which otherwise only showed up as "Direct access is not permitted." on `/admin/` at the first login. The check never blocks installation, and the log-in link stays available.
 
 ## [1.2.0] — 2026-11-14

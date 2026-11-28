@@ -22,6 +22,12 @@ The installer's final screen warns about the first two cases when it can detect 
 
 Debug mode is off by default in generated configurations. Set `'debug' => true` in `config/config.php` temporarily to see a full stack trace, and check `storage/logs/error.log` for the same detail. Never leave debug mode on in production — it can expose file paths and internal state to visitors.
 
+## "There has been a critical error on this website", or a broken plugin or theme
+
+A plugin or theme caused a fatal error. Lumora Press emails the address in Settings &rsaquo; General a recovery link. Open it within 24 hours and sign in as an administrator: the failing plugin or theme is paused for you only, and the **Plugins** or **Appearance** &rsaquo; **Themes** screen shows the error. Deactivate or fix it, or choose **Resume** to load it again, then **Exit Recovery Mode**.
+
+If no email arrives (no administrator email, no site address saved, or your server can't send mail), check `storage/logs/error.log` for the file that failed, then rename or delete that folder under `content/plugins/` or `content/themes/` over FTP, SSH, or your hosting file manager. A renamed plugin is deactivated the next time you open the Plugins screen; a missing theme is replaced by Lumora Classic. If Lumora Classic itself is damaged, upload it again from the release ZIP.
+
 ## Uploaded files are rejected
 
 Uploads are limited to a fixed list of file types: images (JPG, PNG, GIF, WebP, ICO), documents (PDF, DOC, DOCX, RTF, ODT, TXT, CSS, XML, JSON), archives (ZIP, RAR, 7Z), audio (MP3, OGG, WAV, M4A), video (MP4, WebM, MOV), and WebVTT captions (VTT), up to 100 MB each. The real type of the file is checked, not just its extension, so a file renamed to a permitted extension is still refused. SVG is deliberately not accepted, because a browser runs any script inside an SVG when it is opened directly. A file can also be refused by your server's own limits (`upload_max_filesize` and `post_max_size` in `php.ini`), which are often lower than 100 MB.

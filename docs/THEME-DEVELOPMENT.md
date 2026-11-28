@@ -62,6 +62,8 @@ content/themes/{slug}/
 
 `index.php` through `maintenance.php` above are genuinely required: `ThemeRenderer::render()` throws if the requested file is missing. The four partials (`sidebar.php`/`comments.php`, plus `header.php`/ `footer.php` which are *conventionally* always present) are located via `renderPartial()`, which no-ops silently if the file doesn't exist — useful if your theme has no sidebar at all.
 
+**If a theme breaks.** An active theme missing `style.css` or any required template is replaced by Lumora Classic. So is one whose `functions.php` throws; hooks it had registered are dropped, but anything else it registered before failing (such as widget areas) stays for that request. Fatal errors raised in a template are recorded against the theme and covered by recovery mode.
+
 ## Template hierarchy
 
 Lumora Press does **not** implement a deep cascading template hierarchy the way classic WordPress does (no `single-{post-type}-{slug}.php` fallback chain, no per-category/per-slug overrides). `SiteController` hardcodes which literal filename to render for each route, with one narrow exception:

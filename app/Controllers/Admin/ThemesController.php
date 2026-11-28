@@ -17,6 +17,11 @@ declare(strict_types=1);
 
 namespace LumoraPress\Controllers\Admin;
 
+use LumoraPress\Core\Recovery\ExtensionType;
+use LumoraPress\Core\Recovery\FatalErrorReporter;
+use LumoraPress\Core\Recovery\RecoveryStore;
+use LumoraPress\Core\Theme\ThemeBoot;
+use LumoraPress\Core\Theme\ThemeBootResult;
 use LumoraPress\Core\PressConfig;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Core\Theme\ThemeCompatibility;
@@ -35,11 +40,15 @@ use LumoraPress\Services\ThemeInstaller;
  */
 final class ThemesController
 {
+    public const PENDING_THEME_KEY = 'lp_pending_theme';
+
     public function __construct(
         private readonly ThemeRegistry $themes,
         private readonly ThemeInstaller $themeInstaller,
         private readonly PressConfig $config,
         private readonly ThemeCompatibility $compatibility,
+        private readonly ?FatalErrorReporter $reporter = null,
+        private readonly ?RecoveryStore $recovery = null,
     ) {
     }
 
@@ -66,9 +75,87 @@ final class ThemesController
             return AdminActionResult::error(sprintf('"%s" can\'t be activated on this site. %s', reset($known)->name, implode(' ', $problems)));
         }
 
+        // With a reporter the theme is test-loaded on the next request before it is saved.
+        if ($this->reporter !== null) {
+            $_SESSION[self::PENDING_THEME_KEY] = $slug;
+
+            return AdminActionResult::redirect(admin_url('appearance/themes') . '?lp_activate_theme=1');
+        }
+
         $this->config->setOption('active_theme', $slug);
 
         return AdminActionResult::redirect(admin_url('appearance/themes') . '?saved=1');
+    }
+
+    /**
+     * Finishes an activation on the request that test-loaded the theme. Returns
+     * null when there is none to finish.
+     */
+    public function completeActivation(ThemeBootResult $boot): ?AdminActionResult
+    {
+        $slug = $_SESSION[self::PENDING_THEME_KEY] ?? null;
+        unset($_SESSION[self::PENDING_THEME_KEY]);
+        $failure = $this->reporter?->takeActivationError();
+
+        if ($failure !== null) {
+            return AdminActionResult::error('The theme was not activated because it caused a fatal error: ' . $failure);
+        }
+
+        if (!is_string($slug) || $boot->pendingSlug !== $slug) {
+            return null;
+        }
+
+        $this->config->setOption('active_theme', $slug);
+        $this->recovery?->clear(ExtensionType::Theme, $slug);
+
+        return AdminActionResult::redirect(admin_url('appearance/themes') . '?saved=1');
+    }
+
+    /**
+     * Saves the fallback theme in place of an active theme with missing files.
+     * Only ever called for an administrator on the Themes screen.
+     */
+    public function revertBrokenTheme(ThemeBootResult $boot): ?AdminActionResult
+    {
+        if (
+            $boot->missingFiles === []
+            || $boot->configuredSlug === ThemeBoot::FALLBACK_THEME
+            || $this->compatibility->missingFiles(ThemeBoot::FALLBACK_THEME) !== []
+        ) {
+            return null;
+        }
+
+        $this->config->setOption('active_theme', ThemeBoot::FALLBACK_THEME);
+        $this->recovery?->clear(ExtensionType::Theme, $boot->configuredSlug);
+
+        return AdminActionResult::redirect(admin_url('appearance/themes') . '?' . http_build_query([
+            'theme_reverted' => $boot->configuredSlug,
+            'missing' => implode(', ', $boot->missingFiles),
+        ]));
+    }
+
+    /**
+     * Forgets a recorded failure so recovery mode stops replacing the theme.
+     *
+     * @param array<string, mixed> $post
+     */
+    public function resumeTheme(array $post, ?string $csrfToken): AdminActionResult
+    {
+        $slug = trim((string) ($post['slug'] ?? ''));
+
+        if (!Csrf::verify('resume_theme_' . $slug, $csrfToken)) {
+            return $this->invalidRequest();
+        }
+
+        $this->recovery?->clear(ExtensionType::Theme, $slug);
+
+        return AdminActionResult::redirect(admin_url('appearance/themes') . '?resumed=1');
+    }
+
+    // The saved theme counts too: recovery mode or a fallback may be rendering another one.
+    private function isInUse(ThemeInfo $theme): bool
+    {
+        return $theme->isActive || $theme->slug === (string) $this->config->option('active_theme', '');
     }
 
     /**
@@ -96,8 +183,12 @@ final class ThemesController
             return AdminActionResult::error('That theme could not be found.');
         }
 
-        if ($target->isActive) {
+        if ($this->isInUse($target)) {
             return AdminActionResult::error('The active theme cannot be deleted. Activate a different theme first.');
+        }
+
+        if ($slug === ThemeBoot::FALLBACK_THEME) {
+            return AdminActionResult::error('This theme cannot be deleted: Lumora Press uses it when another theme stops working.');
         }
 
         try {
@@ -105,6 +196,8 @@ final class ThemesController
         } catch (\Throwable $exception) {
             return AdminActionResult::error($exception->getMessage());
         }
+
+        $this->recovery?->clear(ExtensionType::Theme, $slug);
 
         return AdminActionResult::redirect(admin_url('appearance/themes') . '?deleted=1');
     }
@@ -139,7 +232,7 @@ final class ThemesController
         foreach ($slugs as $slug) {
             $target = $themesBySlug[$slug] ?? null;
 
-            if ($target === null || $target->isActive) {
+            if ($target === null || $this->isInUse($target) || $slug === ThemeBoot::FALLBACK_THEME) {
                 $skippedCount++;
 
                 continue;

@@ -78,6 +78,22 @@ final class ThemeCompatibility
         return $this->problems($theme->requiresAtLeast, $theme->requiresPhp, $files);
     }
 
+    /**
+     * Files a theme must have to render at all. Checked on every request, so it
+     * only looks at what is on disk and ignores version requirements.
+     *
+     * @return array<int, string>
+     */
+    public function missingFiles(string $slug): array
+    {
+        $directory = rtrim($this->themesPath, '/') . '/' . $slug;
+
+        return array_values(array_filter(
+            ['style.css', ...self::REQUIRED_TEMPLATES],
+            static fn (string $file): bool => $slug === '' || !is_file($directory . '/' . $file),
+        ));
+    }
+
     private function isVersion(string $value): bool
     {
         return preg_match('/^\d+(\.\d+)*$/', $value) === 1;

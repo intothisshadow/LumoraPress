@@ -17,8 +17,12 @@ declare(strict_types=1);
 
 namespace LumoraPress\Controllers\Admin;
 
+use LumoraPress\Core\PluginManager;
 use LumoraPress\Core\PressConfig;
 use LumoraPress\Core\Plugin\PluginRegistry;
+use LumoraPress\Core\Recovery\ExtensionType;
+use LumoraPress\Core\Recovery\FatalErrorReporter;
+use LumoraPress\Core\Recovery\RecoveryStore;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Services\PluginInstaller;
 use Throwable;
@@ -51,6 +55,9 @@ final class PluginsController
         private readonly PluginRegistry $plugins,
         private readonly PluginInstaller $pluginInstaller,
         private readonly PressConfig $config,
+        private readonly ?PluginManager $loader = null,
+        private readonly ?FatalErrorReporter $reporter = null,
+        private readonly ?RecoveryStore $recovery = null,
     ) {
     }
 
@@ -79,6 +86,12 @@ final class PluginsController
         $active = $this->readActivePlugins();
 
         if (!in_array($slug, $active, true)) {
+            $failure = $this->testLoad($slug);
+
+            if ($failure !== null) {
+                return AdminActionResult::error($this->activationFailedMessage($target->name, $failure));
+            }
+
             $active[] = $slug;
             $this->writeActivePlugins($active);
         }
@@ -100,6 +113,7 @@ final class PluginsController
 
         $active = array_values(array_filter($this->readActivePlugins(), static fn (string $s): bool => $s !== $slug));
         $this->writeActivePlugins($active);
+        $this->recovery?->clear(ExtensionType::Plugin, $slug);
 
         return AdminActionResult::redirect(admin_url('plugins') . '?deactivated=1');
     }
@@ -131,6 +145,8 @@ final class PluginsController
         } catch (Throwable $exception) {
             return AdminActionResult::error($exception->getMessage());
         }
+
+        $this->recovery?->clear(ExtensionType::Plugin, $slug);
 
         return AdminActionResult::redirect(admin_url('plugins') . '?deleted=1');
     }
@@ -251,6 +267,12 @@ final class PluginsController
             $active = $this->readActivePlugins();
 
             if (!in_array($installed->slug, $active, true)) {
+                $failure = $this->testLoad($installed->slug);
+
+                if ($failure !== null) {
+                    return AdminActionResult::error('The plugin was installed. ' . $this->activationFailedMessage($installed->name, $failure));
+                }
+
                 $active[] = $installed->slug;
                 $this->writeActivePlugins($active);
             }
@@ -275,6 +297,89 @@ final class PluginsController
     }
 
     /**
+     * Forgets a recorded failure so recovery mode stops pausing the plugin.
+     *
+     * @param array<string, mixed> $post
+     */
+    public function resumePlugin(array $post, ?string $csrfToken): AdminActionResult
+    {
+        $slug = trim((string) ($post['slug'] ?? ''));
+
+        if (!Csrf::verify('resume_plugin_' . $slug, $csrfToken)) {
+            return $this->invalidRequest();
+        }
+
+        $this->recovery?->clear(ExtensionType::Plugin, $slug);
+
+        return AdminActionResult::redirect(admin_url('plugins') . '?resumed=1');
+    }
+
+    /**
+     * Deactivates active plugins whose main file no longer exists and returns
+     * their slugs. Only ever called for an administrator on the Plugins screen,
+     * so a passing filesystem problem during a visit changes nothing.
+     *
+     * @return array<int, string>
+     */
+    public function deactivateMissingPlugins(): array
+    {
+        if ($this->loader === null) {
+            return [];
+        }
+
+        $active = $this->readActivePlugins();
+        $missing = array_values(array_filter($active, $this->loader->isMissing(...)));
+
+        if ($missing !== []) {
+            $this->writeActivePlugins(array_values(array_diff($active, $missing)));
+
+            foreach ($missing as $slug) {
+                $this->recovery?->clear(ExtensionType::Plugin, $slug);
+            }
+        }
+
+        return $missing;
+    }
+
+    /**
+     * Loads a plugin before it is saved as active. A catchable error is returned;
+     * one PHP can't recover from ends the request with the plugin still inactive.
+     */
+    private function testLoad(string $slug): ?string
+    {
+        if ($this->loader === null) {
+            return null;
+        }
+
+        $this->reporter?->beginActivation(admin_url('plugins'));
+
+        try {
+            $loaded = $this->loader->load($slug);
+        } finally {
+            $this->reporter?->endActivation();
+        }
+
+        if ($loaded) {
+            $this->recovery?->clear(ExtensionType::Plugin, $slug);
+
+            return null;
+        }
+
+        $failure = $this->loader->failures()[$slug] ?? null;
+
+        if ($failure === null) {
+            return 'Its main file is missing.';
+        }
+
+        return $this->reporter?->describe($failure) ?? $failure->getMessage();
+    }
+
+    private function activationFailedMessage(string $name, string $reason): string
+    {
+        return sprintf('"%s" was not activated because it caused a fatal error: %s', $name, $reason);
+    }
+
+    /**
      * @param array<int, string> $slugs
      */
     private function bulkActivate(array $slugs): AdminActionResult
@@ -292,11 +397,17 @@ final class PluginsController
                 continue;
             }
 
+            if ($this->testLoad($slug) !== null) {
+                $skippedCount++;
+
+                continue;
+            }
+
+            // Saved one at a time, so a later plugin that ends the request can't undo these.
             $active[] = $slug;
+            $this->writeActivePlugins($active);
             $activatedCount++;
         }
-
-        $this->writeActivePlugins($active);
 
         return AdminActionResult::redirect(admin_url('plugins') . '?bulk_activated=' . $activatedCount . '&bulk_activate_skipped=' . $skippedCount);
     }
@@ -318,6 +429,7 @@ final class PluginsController
             }
 
             $active = array_values(array_filter($active, static fn (string $s): bool => $s !== $slug));
+            $this->recovery?->clear(ExtensionType::Plugin, $slug);
             $deactivatedCount++;
         }
 
@@ -345,6 +457,7 @@ final class PluginsController
 
             try {
                 $this->pluginInstaller->delete($slug);
+                $this->recovery?->clear(ExtensionType::Plugin, $slug);
                 $deletedCount++;
             } catch (Throwable) {
                 $skippedCount++;
