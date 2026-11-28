@@ -19,13 +19,13 @@ declare(strict_types=1);
  * Plugin Name: Downloads
  * Plugin URI: https://lumorapress.org/plugins/downloads
  * Description: A dedicated admin screen to manage downloadable files and links — add a new download (an uploaded file or an external URL), give it a title, description, and category, and see every download grouped by category in one place. Show them anywhere with the [lumora_downloads] shortcode, or list the newest ones a page at a time with [lumora_recent_downloads].
- * Version: 0.6.1
+ * Version: 0.7.0
  * Author: Lumora Press
  * Author URI: https://lumorapress.org
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Tags: downloads, files, media
- * Requires at least: 0.6.0
+ * Requires at least: 1.3.0
  * Requires PHP: 8.2
  */
 

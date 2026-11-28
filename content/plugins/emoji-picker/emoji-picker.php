@@ -19,7 +19,7 @@ declare(strict_types=1);
  * Plugin Name: Emoji Picker
  * Plugin URI: https://lumorapress.org/plugins/emoji-picker
  * Description: A fast, fully offline emoji picker for the post/page editor toolbar — search or browse by category, a per-user recently-used list, and a small developer API (lp_emoji_picker_button(), an lp_emoji_dataset filter, an lp_emoji_inserted action) for extending it or reusing the trigger elsewhere.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Author: Lumora Press
  * Author URI: https://lumorapress.org
  * License: GPL-3.0-or-later

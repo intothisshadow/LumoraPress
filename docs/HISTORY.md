@@ -21591,3 +21591,141 @@ Implemented 2026-11-14. The Lumora Gallery plugin's "Images by ID" shortcode rea
 - [x] The batch settings step offers "Insert as gallery" with the gallery's own options (size, link)
 - [x] Works in the Visual and Markdown editors
 - [x] Tests and documentation
+
+## 1.3.0 (2026-11-28)
+
+## LP-242. Detect Missing or Ignored `.htaccess` Rewrites at Install Time
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+First reported by a user who installed under a subdirectory (`/lp`) on LiteSpeed: the installer finished and the front page loaded, but `/lp/admin/` showed "Direct access is not permitted." and `/lp/admin/login` returned the web server's own 404. Both symptoms mean the root `.htaccess` rewrite to `index.php` isn't running (most likely the dotfile was skipped when uploading or extracting, since file managers and FTP clients hide dotfiles by default). The front page still works without it because `DirectoryIndex` serves `index.php`, so nothing at install time tells the user anything is wrong, and the failure only shows up at the first admin login.
+
+- [x] The installer's requirements step or its success screen checks that the root `.htaccess` exists, and warns if it doesn't, naming the likely cause (hidden files skipped during upload) and the fix.
+- [x] The installer also probes that a rewritten URL actually reaches the app (for example a request to a non-existent path under the install base returning the app's own response rather than the web server's 404), and shows a non-blocking warning on the success screen if it doesn't, since the host may ignore `.htaccess` even when the file is present. The probe must work on a subdirectory install and must never block installation.
+- [x] The success screen's "log in" link stays usable when the warning shows, and the warning wording is plain language with no internal names or ticket IDs.
+- [x] `docs/TROUBLESHOOTING.md` gains an entry for "Direct access is not permitted." on `/admin/` and a web-server 404 on `/admin/login`, covering hidden dotfiles, a host that ignores `.htaccess`, and non-Apache/LiteSpeed servers.
+- [x] `README.md` install instructions note that `.htaccess` must be uploaded and that dotfiles are hidden by default in many file managers and FTP clients.
+- [x] Unit tests for the `.htaccess` existence check and the probe result handling, including a subdirectory base path.
+
+## LP-243. Recover From Missing or Broken Plugins and Themes
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+Press should handle a deleted or broken plugin or theme the way WordPress does: the site keeps running where it can, whatever can't be used is taken out of service, and the administrator is told what happened and how to fix it.
+
+Current behavior (from reading the code on 2026-11-28, not reproduced):
+
+- `PluginManager::load()` silently returns `false` when `content/plugins/{slug}/{slug}.php` is missing, and the slug stays in the `active_plugins` option.
+- `admin/index.php` builds menus and gated screen sections from that option rather than `PluginManager::loaded()`, so screens belonging to a missing plugin fail with "class not found" (HTTP 500). Maintenance › Tools fails as a whole when Dummy Content or Lumora Sweep is missing, Import and Settings › Analytics follow the same pattern, and the contact form submission route is registered from the option too.
+- A plugin whose folder is gone isn't listed on the Plugins screen, so it can't be deactivated there. The Removed Bundled Plugins panel says a restored plugin comes back inactive, but the slug is still in `active_plugins`.
+- The `require_once` in `PluginManager::load()` is unguarded, so a syntax error or a missing `src/` file in one active plugin takes down the public site and the admin.
+
+### Missing plugin files
+
+- [x] An active plugin whose main file is missing is deactivated automatically when an administrator opens the Plugins screen, with a notice naming each plugin and saying its file no longer exists. A public page load never rewrites `active_plugins`.
+- [x] Admin menus, gated screen sections, and plugin routes are built from the plugins that actually loaded, so no admin screen or route fails because an active plugin is missing or didn't load.
+- [x] A restored bundled plugin comes back inactive, matching what the Removed Bundled Plugins panel says.
+
+### Fatal errors
+
+- [x] Activating a plugin (single, bulk, or "activate now" after an install) first loads it in a protected way. A plugin that triggers a fatal error stays inactive and the administrator sees why.
+- [x] A fatal error while loading or running a plugin is attributed to that plugin and logged. Visitors see a generic "critical error" message with no paths or stack traces.
+- [x] The administrator is emailed a time-limited, single-purpose recovery link, rate limited so repeated failing requests don't send repeated mail. The email names the failing plugin.
+- [x] Opening the recovery link and signing in starts recovery mode: the failing plugin is paused for that session only, the admin stays usable, a banner says recovery mode is on, and the Plugins screen shows the error with Deactivate and Resume actions and a way to leave recovery mode.
+- [x] Recovery mode requires a normal administrator sign-in. The link alone grants no access, expired or tampered tokens are rejected, and visitors are unaffected by another session's paused plugins.
+- [x] Errors that can't be caught (such as redeclaring a function) are still attributed to the plugin, so the recovery link works for them too.
+
+### Themes
+
+Themes get the same treatment as plugins. Current behavior (from reading the code on 2026-11-28, not reproduced):
+
+- When the active theme's `style.css` is missing, `bootstrap.php` renders with Lumora Classic for that request and leaves the `active_theme` option alone. Appearance › Themes shows Lumora Classic as active with no explanation, and Customize changes apply to Lumora Classic.
+- A missing required page template makes the pages using it return HTTP 500. A missing `header.php` or `footer.php` is skipped silently by `renderPartial()`.
+- A syntax error or fatal error in the active theme's `functions.php` takes down the public site and the admin.
+- Only the active theme is protected from deletion, so Lumora Classic can be deleted while another theme is active. With both the active theme and Lumora Classic gone, public pages fail.
+
+- [x] When the active theme is missing or lacks a required file, Lumora Classic is used. Opening Appearance › Themes then switches `active_theme` to it and shows a notice naming the broken theme and what is wrong with it. A public page load never rewrites the option.
+- [x] Required templates are checked after activation too, so a theme that loses one triggers the fallback instead of failing page by page or rendering without its header or footer.
+- [x] Lumora Classic can't be deleted from the Themes screen, singly or in bulk.
+- [x] If neither the active theme nor Lumora Classic can render, visitors see the generic critical error message, the failure is logged, and the admin stays usable.
+- [x] Activating a theme first loads its `functions.php` in a protected way. A theme that triggers a fatal error isn't activated and the administrator sees why.
+- [x] A fatal error in the active theme, in `functions.php` or in a template, is attributed to the theme, logged, and covered by the recovery email.
+- [x] In recovery mode the failing theme is replaced by Lumora Classic for that session only, and the Themes screen shows the error.
+
+### Documentation and tests
+
+- [x] `docs/TROUBLESHOOTING.md` covers recovery mode and the manual fallback of renaming or deleting the plugin's or theme's folder when no email arrives.
+- [x] `README.md` describes the behavior for site administrators, and `docs/DEVELOPER-APIS.md` and `docs/THEME-DEVELOPMENT.md` record any new or changed plugin and theme lifecycle behavior and hooks.
+- [x] Unit tests for missing-file deactivation, protected activation, error attribution, recovery token handling and paused plugins, plus a regression test for admin screens with a missing active plugin.
+- [x] Unit tests for the theme fallback and notice, the required-template check, fallback theme delete protection, protected theme activation and the paused theme in recovery mode.
+
+## LP-244. Optional Data Cleanup When Deleting a Plugin
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+Deleting a plugin removes only its folder, so its database rows, settings and stored files stay on the server with no way to erase them from the admin. That includes contact form submissions (personal data) and saved tokens, secret keys and database connection details. The administrator should be able to choose to remove a plugin's data when deleting it.
+
+Current behavior (from reading the code on 2026-11-28, not reproduced):
+
+- `PluginInstaller::delete()` only removes the plugin's directory. There is no uninstall step, and no activation or deactivation hook either.
+- The bundled plugins' tables and the `users.recent_emoji` column are created by core migrations in `install/migrations/`. A migration already recorded as run won't recreate a dropped table, so cleanup must empty these tables rather than drop them, unless table creation first moves into the plugins.
+
+### Uninstall support
+
+- [x] A plugin can supply an uninstall routine that runs when it is deleted with data removal chosen. It works while the plugin is inactive, without loading the plugin's normal bootstrap.
+- [x] Deleting a plugin (single or bulk) offers to delete its data as well. The option is off by default, says what will be erased and that it can't be undone, and is only offered for plugins that supply a routine. Deactivating or updating a plugin never removes data.
+- [x] If the routine fails, the plugin's files are kept, and the administrator sees an error that exposes no paths or stack traces. The failure is logged.
+- [x] Reinstalling or restoring a plugin after its data was removed works, with default settings and usable tables.
+
+### Backup note before data removal
+
+- [x] For every plugin that stores content or records an administrator would want to keep, the delete prompt shows a note, before anything is erased, advising them to download a backup first. It links to where that backup is made and says plainly what the backup leaves out. Plugins holding only settings or caches show no note.
+- [x] Contact Forms: points to the CSV/JSON export on Submissions, and says it covers neither form definitions nor uploaded attachments, so a database backup and a copy of the uploads are needed for those.
+- [x] Link Directory: points to Link Directory › Export / Import.
+- [x] Downloads: points to Downloads › Export / Import once LPP-041 exists; until then, to a database backup, which doesn't include the downloadable files.
+- [x] Visitor Stats and Lumora Shield: point to a database backup on Maintenance › Updates.
+- [x] Confirm during the audit what each export and the database backup actually include, so no note promises more than the backup holds.
+
+### Bundled plugins
+
+Each routine removes only what its own plugin created. Content that has become normal site content (posts, pages, comments, media library items, redirects, imported or generated content) is kept.
+
+- [x] Audit every bundled plugin's tables, columns, options, per-user settings, notifications, scheduled state and `storage/` files before writing its routine.
+- [x] Contact Forms: forms, submissions, settings including CAPTCHA keys, and `storage/contact-form-uploads`.
+- [x] Downloads: download, category and GitHub source records, and GitHub settings including the token.
+- [x] Visitor Stats: view and statistics records, settings, and `storage/geoip`.
+- [x] Link Directory: links and categories.
+- [x] Lumora Shield: settings and spam event records.
+- [x] Emoji Picker, Font Awesome, Site Analytics and Lumora Gallery Shortcodes: settings, users' recent emoji, and cached icons.
+- [x] Lumora Sweep, Dummy Content and WordPress Importer: remaining settings and working files.
+
+### Documentation and tests
+
+- [x] `README.md` and each affected plugin's README say what deleting a plugin keeps and what data removal erases. `docs/DEVELOPER-APIS.md` documents the uninstall routine.
+- [x] Tests for deleting with and without data removal, the failure case, reinstalling afterwards, and each bundled plugin's routine, including that other plugins' and core data are untouched.
+
+## LPP-041. Downloads Export and Import
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+The Downloads plugin has no export (from reading the code on 2026-11-28). Maintenance › Export may carry uploaded download files along as ordinary media, but not the download records, and the database backup only restores a whole site. Add a Downloads › Export / Import screen that moves downloads to another Lumora Press site or keeps a copy of them, following Link Directory's own Export / Import.
+
+### Export
+
+- [x] A Downloads › Export / Import screen, restricted and CSRF protected like the other Downloads screens, with the core headed panels.
+- [x] One export file holds every category (including its hierarchy) and every download: title, description and its format, category, folder, status, type, dates and download count.
+- [x] The files behind uploaded downloads, their thumbnails and images used in descriptions travel with the export. Large libraries must export within shared-hosting memory and time limits, using the in-place stepped progress pattern, and any missing or skipped file is reported.
+- [x] External-link downloads keep their destination URL.
+- [x] GitHub source links are included so imported downloads can still be checked for updates. The GitHub token and other saved credentials are never exported.
+
+### Import
+
+- [x] Importing adds the file's categories and downloads without changing or removing anything already on the site. The screen says that importing the same file twice creates duplicates, or detects and skips them.
+- [x] Imported files go through the normal upload validation and size and type limits, and archive paths are checked against directory traversal. A rejected or oversized file is skipped and listed afterwards.
+- [x] Media items, redirects and thumbnails are recreated on the importing site, and description images point at the new copies.
+- [x] Import shows in-place progress, can't half-create a download, and reports a malformed or unrecognized file without exposing paths or stack traces.
+
+### Documentation and tests
+
+- [x] The plugin's README and the root `README.md` describe what the export includes and leaves out.
+- [x] Tests for a round trip (including external links, categories, thumbnails and GitHub sources), missing and rejected files, malformed input, and credentials being absent from the export.

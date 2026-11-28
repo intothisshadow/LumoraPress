@@ -2,7 +2,11 @@
 
 All notable changes to Lumora Press are documented in this file.
 
-## [Unreleased]
+## [1.3.0] — 2026-11-28
+
+### Bundled versions
+
+- Bundled components with new versions in this release: Contact Forms 0.3.0, Downloads 0.7.0 (needs Lumora Press 1.3.0), Dummy Content 0.2.0, Emoji Picker 0.2.0, Font Awesome 0.2.0, Link Directory 0.3.0, Lumora Gallery Shortcodes 0.6.0, Lumora Shield 0.4.0, Lumora Sweep 0.3.0, Site Analytics 0.2.0, Visitor Stats 0.3.0, and WordPress Importer 1.2.0. Each can be updated on its own from the Plugins screen when a release carries its package.
 
 ### Added
 
@@ -11,6 +15,7 @@ All notable changes to Lumora Press are documented in this file.
 - A broken plugin or theme no longer takes the whole site down. One that fails while loading is skipped (a theme is replaced by Lumora Classic), and the Plugins or Themes screen shows the error with Resume and, for plugins, Deactivate. A fatal error that can't be skipped shows visitors a "critical error" page, and the administrator is emailed a recovery link (at most one a day, valid for 24 hours). Opening it and signing in starts recovery mode, which pauses the failing plugin or theme for that session only.
 - Activating a plugin or theme now loads it first: one that causes a fatal error stays inactive and the reason is shown.
 - A plugin whose main file no longer exists is deactivated when you open the Plugins screen, and an active theme missing a required file is replaced by Lumora Classic when you open the Themes screen. Both say what happened.
+- The installer's success screen now warns when the `.htaccess` file is missing (usually because a file manager or FTP client hid it during upload) or when the web server doesn't seem to be using it, which otherwise only showed up as "Direct access is not permitted." on `/admin/` at the first login. The check never blocks installation, and the log-in link stays available.
 
 ### Changed
 
@@ -19,8 +24,6 @@ All notable changes to Lumora Press are documented in this file.
 ### Fixed
 
 - Admin screens belonging to a missing plugin, including all of Maintenance &rsaquo; Tools for some plugins, no longer fail with a server error.
-
-- The installer's success screen now warns when the `.htaccess` file is missing (usually because a file manager or FTP client hid it during upload) or when the web server doesn't seem to be using it, which otherwise only showed up as "Direct access is not permitted." on `/admin/` at the first login. The check never blocks installation, and the log-in link stays available.
 
 ## [1.2.0] — 2026-11-14
 

@@ -19,7 +19,7 @@ declare(strict_types=1);
  * Plugin Name: Font Awesome
  * Plugin URI: https://lumorapress.org/plugins/font-awesome
  * Description: First-class Font Awesome icon support for themes and plugins — configurable CDN or self-hosted delivery, an [icon] shortcode, and a small developer API (lp_icon(), lp_fontawesome_enqueue(), lp_register_icon_pack()) — without every theme/plugin bundling its own copy.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Author: Lumora Press
  * Author URI: https://lumorapress.org
  * License: GPL-3.0-or-later

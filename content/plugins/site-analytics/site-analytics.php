@@ -19,7 +19,7 @@ declare(strict_types=1);
  * Plugin Name: Site Analytics
  * Plugin URI: https://lumorapress.org/plugins/site-analytics
  * Description: Adds Plausible, Fathom, Matomo or Google Analytics 4 to your site by picking a provider and entering its ID, with no code to paste. Only the chosen provider's hosts are allowed through the Content-Security-Policy, and signed-in users and Do Not Track visitors are skipped. Also outputs Google Search Console and Bing verification tags.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Author: Lumora Press
  * Author URI: https://lumorapress.org
  * License: GPL-3.0-or-later
