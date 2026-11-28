@@ -37,3 +37,7 @@ Only `https://` addresses are accepted.
 ## Not included
 
 A box for pasting any script or HTML (it would weaken the security policy for every visitor; a one-off script belongs in a small custom plugin), consent banners, and a traffic dashboard inside Lumora Press.
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: its analytics provider settings.

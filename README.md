@@ -187,6 +187,8 @@ These ship with Lumora Press and are managed on the **Plugins** screen. Each has
 | Visitor Stats | A local, cookie-free page-view counter with Dashboard and Stats screens. |
 | WordPress Importer | Move an existing WordPress site's users, posts, pages, media, and comments into Lumora Press. |
 
+Deleting a plugin removes its files and keeps its data. On the confirmation screen you can also choose to erase that data, which can't be undone; where there is something worth keeping, the screen tells you how to back it up first. Deactivating or updating a plugin never removes data, and content such as posts and Media Library files always stays.
+
 ### Building themes and plugins
 
 - Building a theme: [`docs/THEME-DEVELOPMENT.md`](docs/THEME-DEVELOPMENT.md)

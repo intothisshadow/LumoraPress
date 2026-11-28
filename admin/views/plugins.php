@@ -18,6 +18,7 @@
 use LumoraPress\Controllers\Admin\PluginsController;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Models\UpdateStatus;
+use LumoraPress\Services\PluginUninstaller;
 
 if (!isset($kernel)) {
     http_response_code(403);
@@ -46,6 +47,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['form'] ?? null)
     echo json_encode(['csrfToken' => Csrf::token('set_list_view')]);
     exit;
 }
+
+$pluginUninstaller = new PluginUninstaller(
+    LUMORA_ROOT . '/content/plugins',
+    $kernel->database,
+    (string) $kernel->config->get('table_prefix', 'lp_'),
+    $kernel->config,
+    LUMORA_ROOT . '/storage',
+    $kernel->errors->logCaught(...),
+);
 
 // Plugin Browser: a two-step install flow (stage -> confirm/cancel) so
 // an upload colliding with an already-installed plugin can be reviewed
@@ -227,7 +237,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($form, $pluginU
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $form !== '' && $form !== 'set_list_view' && !in_array($form, $pluginUpdateForms, true)) {
     $csrfToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
-    $controller = new PluginsController($kernel->pluginRegistry, $kernel->pluginInstaller, $kernel->config, $kernel->plugins, $kernel->fatalErrors, $kernel->recoveryStore);
+    $controller = new PluginsController($kernel->pluginRegistry, $kernel->pluginInstaller, $kernel->config, $kernel->plugins, $kernel->fatalErrors, $kernel->recoveryStore, $pluginUninstaller);
 
     $result = match ($form) {
         'activate_plugin' => $controller->activatePlugin($_POST, $csrfToken),
@@ -239,6 +249,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $form !== '' && $form !=
         'cancel_install_plugin' => $controller->cancelInstallPlugin($_POST, $csrfToken),
         'update_plugin' => $controller->updatePlugin($_POST, $_FILES, $csrfToken),
         'resume_plugin' => $controller->resumePlugin($_POST, $csrfToken),
+        'confirm_delete_plugins' => $controller->confirmDeletePlugins($_POST, $csrfToken),
         default => null,
     };
 
@@ -268,7 +279,7 @@ if ($pendingToken !== null) {
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     // Skipped while an update is replacing files, when a plugin can be briefly absent.
     $missingPlugins = $kernel->updates->unfinishedInstall() === null
-        ? (new PluginsController($kernel->pluginRegistry, $kernel->pluginInstaller, $kernel->config, $kernel->plugins, $kernel->fatalErrors, $kernel->recoveryStore))->deactivateMissingPlugins()
+        ? (new PluginsController($kernel->pluginRegistry, $kernel->pluginInstaller, $kernel->config, $kernel->plugins, $kernel->fatalErrors, $kernel->recoveryStore, $pluginUninstaller))->deactivateMissingPlugins()
         : [];
 
     if ($missingPlugins !== []) {
@@ -281,6 +292,55 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         $error = 'The plugin was not activated because it caused a fatal error: ' . $activationError;
     }
 }
+
+$confirmDelete = [];
+
+foreach (array_filter(explode(',', is_string($_GET['confirm_delete'] ?? null) ? $_GET['confirm_delete'] : '')) as $confirmSlug) {
+    $confirmInfo = $kernel->pluginRegistry->infoFor(basename($confirmSlug));
+
+    if ($confirmInfo !== null && !$confirmInfo->isActive) {
+        $confirmDelete[] = ['info' => $confirmInfo, 'data' => $pluginUninstaller->describe($confirmInfo->slug)];
+    }
+}
+
+if ($confirmDelete !== []): ?>
+    <h1 class="lp-admin__title">Delete Plugins</h1>
+    <?php if ($error !== null): ?>
+        <div class="lp-alert lp-alert--error"><?= esc_html($error) ?></div>
+    <?php endif; ?>
+    <section class="lp-admin__panel">
+        <h2>Confirm Deletion</h2>
+        <p>The files of the plugins below will be deleted. Their data stays unless you also choose to delete it. Neither can be undone.</p>
+        <form method="post" action="<?= esc_url(admin_url('plugins')) ?>">
+            <?= Csrf::field('confirm_delete_plugins') ?>
+            <input type="hidden" name="form" value="confirm_delete_plugins">
+            <?php foreach ($confirmDelete as $entry): ?>
+                <input type="hidden" name="slugs[]" value="<?= esc_attr($entry['info']->slug) ?>">
+                <h3><?= esc_html($entry['info']->name) ?></h3>
+                <?php if ($entry['data'] === null): ?>
+                    <p class="lp-field__hint">This plugin can't remove its own data, so only its files will be deleted.</p>
+                <?php else: ?>
+                    <?php if ($entry['data']['backup'] !== null): ?>
+                        <div class="lp-alert lp-alert--warning">
+                            <strong>Download a backup before deleting data.</strong> <?= esc_html($entry['data']['backup']) ?>
+                            <a href="<?= esc_url(admin_url('maintenance/updates') . '#backups') ?>" target="_blank" rel="noopener">Make a database backup</a>
+                        </div>
+                    <?php endif; ?>
+                    <p class="lp-field">
+                        <label class="lp-field--checkbox">
+                            <input type="checkbox" name="delete_data[]" value="<?= esc_attr($entry['info']->slug) ?>">
+                            Also delete this plugin's data
+                        </label>
+                        <span class="lp-field__hint">Erases: <?= esc_html($entry['data']['erases']) ?></span>
+                    </p>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <button type="submit" class="lp-button lp-button--danger">Delete</button>
+            <a class="lp-button lp-button--secondary" href="<?= esc_url(admin_url('plugins')) ?>">Cancel</a>
+        </form>
+    </section>
+    <?php return; ?>
+<?php endif;
 
 $pluginList = $kernel->pluginRegistry->discover();
 $listView = $kernel->users->getListViewMode($currentUser->id, 'plugins', 'list');
@@ -712,7 +772,7 @@ $pluginUpdatesLastCheckedAt = (int) $kernel->config->option('update_last_checked
                                     <input type="hidden" name="form" value="delete_plugin" form="<?= esc_attr($rowDeleteFormId) ?>">
                                     <input type="hidden" name="origin" value="row" form="<?= esc_attr($rowDeleteFormId) ?>">
                                     <input type="hidden" name="slug" value="<?= esc_attr($info->slug) ?>" form="<?= esc_attr($rowDeleteFormId) ?>">
-                                    <button type="submit" class="lp-button--link lp-button--link--danger" form="<?= esc_attr($rowDeleteFormId) ?>" data-lp-confirm="Delete this plugin permanently? This cannot be undone.">Delete</button>
+                                    <button type="submit" class="lp-button--link lp-button--link--danger" form="<?= esc_attr($rowDeleteFormId) ?>"<?= $pluginUninstaller->hasRoutine($info->slug) ? '' : ' data-lp-confirm="Delete this plugin permanently? This cannot be undone."' ?>>Delete</button>
                                 </span>
                             <?php endif; ?>
                         </td>
@@ -819,7 +879,7 @@ $pluginUpdatesLastCheckedAt = (int) $kernel->config->option('update_last_checked
                                         <button type="submit" class="lp-button lp-button--primary">Activate</button>
                                     </form>
                                 <?php endif; ?>
-                                <form method="post" action="<?= esc_url(admin_url('plugins')) ?>" class="lp-admin__inline-form" data-lp-confirm="Delete this plugin permanently? This cannot be undone.">
+                                <form method="post" action="<?= esc_url(admin_url('plugins')) ?>" class="lp-admin__inline-form"<?= $pluginUninstaller->hasRoutine($info->slug) ? '' : ' data-lp-confirm="Delete this plugin permanently? This cannot be undone."' ?>>
                                     <?= Csrf::field('delete_plugin_card_' . $info->slug) ?>
                                     <input type="hidden" name="form" value="delete_plugin">
                                     <input type="hidden" name="origin" value="card">
@@ -934,7 +994,7 @@ $pluginUpdatesLastCheckedAt = (int) $kernel->config->option('update_last_checked
                                         <button type="submit" class="lp-button lp-button--primary">Activate</button>
                                     </form>
                                 <?php endif; ?>
-                                <form method="post" action="<?= esc_url(admin_url('plugins')) ?>" class="lp-admin__inline-form" data-lp-confirm="Delete this plugin permanently? This cannot be undone.">
+                                <form method="post" action="<?= esc_url(admin_url('plugins')) ?>" class="lp-admin__inline-form"<?= $pluginUninstaller->hasRoutine($info->slug) ? '' : ' data-lp-confirm="Delete this plugin permanently? This cannot be undone."' ?>>
                                     <?= Csrf::field('delete_plugin_details_' . $info->slug) ?>
                                     <input type="hidden" name="form" value="delete_plugin">
                                     <input type="hidden" name="origin" value="details">

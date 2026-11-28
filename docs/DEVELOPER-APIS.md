@@ -534,6 +534,22 @@ A `content_html`-filter callback (or any other hook that fires during a real pub
 
 **Failure handling.** `PluginManager::load()` catches anything thrown while a main file is required, drops the hooks that file had registered, lists it in `failures()`, and carries on. `PluginManager::loaded()` is what actually loaded, so gate screens and routes on it rather than on the saved `active_plugins` option. A fatal error raised in a file under `content/plugins/{slug}/` or `content/themes/{slug}/` is recorded against that slug and emailed to the administrator; recovery mode then leaves it unloaded for that administrator. Activating a plugin requires its main file once before saving it, in a request where other plugins are already loaded, so avoid declaring functions or classes that could collide. Activating a theme runs its `functions.php` in place of the current theme's on the following request.
 
+**Removing data on deletion.** A plugin supports the "Also delete this plugin's data" option by shipping `uninstall.php` in its folder, returning:
+
+```php
+return [
+    'erases' => 'All widgets you created and the plugin settings.', // shown to the administrator
+    'backup' => 'To keep a copy, make a database backup first.',    // or null when there is nothing worth keeping
+    'run' => static function (\LumoraPress\Core\Plugin\UninstallContext $context): void {
+        $context->emptyTables('my_widgets');
+        $context->deleteOptions('my_plugin_settings');
+        $context->removeStorage('my-plugin');
+    },
+];
+```
+
+Only that file is loaded, not the plugin's main file, and it runs while the plugin is inactive, so don't declare functions or classes in it or rely on the plugin's own classes. [`UninstallContext`](../app/Core/Plugin/UninstallContext.php) offers `emptyTables()` and `clearUserColumn()` (names without the table prefix), `deleteOptions()`, `deleteNotifications($type)`, `removeStorage()` (paths relative to `storage/`), and the `$database`, `$tablePrefix`, and `$config` properties. Database changes run in one transaction and files are removed after it commits; if anything throws, the plugin's files are kept. Make the routine safe to run twice. Empty a table that a core migration created rather than dropping it, or a reinstall won't get it back.
+
 **There is no activation/deactivation hook.** Toggling a plugin active/ inactive (Plugins admin screen) just adds or removes its slug from the active-plugins option list; nothing fires a lifecycle event a plugin can hook to run setup/teardown code. If your plugin needs first-load setup (creating its own database table, say), do it defensively on every load rather than expecting an activation hook to exist.
 
 ## Service layer

@@ -129,6 +129,14 @@ final class PressConfig
         $this->hooks?->doAction('option_changed', $key, $serialized);
     }
 
+    public function deleteOption(string $key): void
+    {
+        $this->ensureOptionsLoaded();
+        unset($this->options[$key]);
+        $this->database?->execute('DELETE FROM ' . $this->optionsTable() . ' WHERE option_name = :name', ['name' => $key]);
+        $this->hooks?->doAction('option_changed', $key, null);
+    }
+
     /**
      * Regenerates the config/config.php file. Used by the installer.
      *

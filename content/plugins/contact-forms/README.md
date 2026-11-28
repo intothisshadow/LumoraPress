@@ -15,3 +15,9 @@ A lightweight contact form builder for personal sites, blogs, and fansites — a
 ## Notes
 
 - Every submission is checked by a stack of spam protections before it's saved: a honeypot field and timing check that fail silently, a per-IP flood guard, and — if enabled — reCAPTCHA/Turnstile verification, followed by Akismet. reCAPTCHA/Turnstile are hard gates you explicitly opted into, so an unreachable verification service rejects the submission rather than letting it through; Akismet can only flag a submission as spam for review, matching its existing comment-moderation behavior. The Lumora Shield plugin's Contact Form Protection module adds a further content check on top of this stack — see that plugin's own README.
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: all forms, all submissions, uploaded attachments, notifications about new messages, and spam protection settings including CAPTCHA keys.
+
+Back up first: activate Contact Forms and export CSV or JSON from Contact Forms › Submissions. That export doesn’t cover form definitions or uploaded attachments, so also make a database backup and copy the storage/contact-form-uploads folder.

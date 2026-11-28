@@ -25,6 +25,7 @@ use LumoraPress\Core\Recovery\FatalErrorReporter;
 use LumoraPress\Core\Recovery\RecoveryStore;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Services\PluginInstaller;
+use LumoraPress\Services\PluginUninstaller;
 use Throwable;
 
 /**
@@ -58,6 +59,7 @@ final class PluginsController
         private readonly ?PluginManager $loader = null,
         private readonly ?FatalErrorReporter $reporter = null,
         private readonly ?RecoveryStore $recovery = null,
+        private readonly ?PluginUninstaller $uninstaller = null,
     ) {
     }
 
@@ -138,6 +140,10 @@ final class PluginsController
 
         if ($target->isActive) {
             return AdminActionResult::error('The plugin must be deactivated before it can be deleted.');
+        }
+
+        if ($this->uninstaller?->hasRoutine($slug) === true) {
+            return $this->askAboutData([$slug]);
         }
 
         try {
@@ -297,6 +303,66 @@ final class PluginsController
     }
 
     /**
+     * The delete confirmation for plugins that can also remove their data. Data
+     * goes only for the plugins ticked in delete_data.
+     *
+     * @param array<string, mixed> $post
+     */
+    public function confirmDeletePlugins(array $post, ?string $csrfToken): AdminActionResult
+    {
+        if (!Csrf::verify('confirm_delete_plugins', $csrfToken)) {
+            return $this->invalidRequest();
+        }
+
+        $slugs = array_values(array_unique(array_map('strval', (array) ($post['slugs'] ?? []))));
+        $withData = array_map('strval', (array) ($post['delete_data'] ?? []));
+        $deletedCount = 0;
+        $errors = [];
+
+        foreach ($slugs as $slug) {
+            $target = $this->plugins->infoFor($slug);
+
+            if ($target === null || in_array($slug, $this->readActivePlugins(), true)) {
+                $errors[] = sprintf('"%s" was not deleted: it is active or no longer installed.', $slug);
+
+                continue;
+            }
+
+            // The files stay if the data can't be removed, so it can be tried again.
+            if (in_array($slug, $withData, true) && $this->uninstaller?->run($slug) !== true) {
+                $errors[] = sprintf('The data for "%s" could not be removed, so the plugin was kept. Details are in the error log.', $target->name);
+
+                continue;
+            }
+
+            try {
+                $this->pluginInstaller->delete($slug);
+            } catch (Throwable $exception) {
+                $errors[] = $exception->getMessage();
+
+                continue;
+            }
+
+            $this->recovery?->clear(ExtensionType::Plugin, $slug);
+            $deletedCount++;
+        }
+
+        if ($errors !== []) {
+            return AdminActionResult::error(implode(' ', $errors));
+        }
+
+        return AdminActionResult::redirect(admin_url('plugins') . ($deletedCount === 1 ? '?deleted=1' : '?bulk_deleted=' . $deletedCount . '&bulk_skipped=0'));
+    }
+
+    /**
+     * @param array<int, string> $slugs
+     */
+    private function askAboutData(array $slugs): AdminActionResult
+    {
+        return AdminActionResult::redirect(admin_url('plugins') . '?confirm_delete=' . urlencode(implode(',', $slugs)));
+    }
+
+    /**
      * Forgets a recorded failure so recovery mode stops pausing the plugin.
      *
      * @param array<string, mixed> $post
@@ -443,6 +509,18 @@ final class PluginsController
      */
     private function bulkDelete(array $slugs): AdminActionResult
     {
+        $deletable = array_values(array_filter($slugs, function (string $slug): bool {
+            $target = $this->plugins->infoFor($slug);
+
+            return $target !== null && !$target->isActive;
+        }));
+
+        foreach ($deletable as $slug) {
+            if ($this->uninstaller?->hasRoutine($slug) === true) {
+                return $this->askAboutData($deletable);
+            }
+        }
+
         $deletedCount = 0;
         $skippedCount = 0;
 

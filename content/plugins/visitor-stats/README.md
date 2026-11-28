@@ -55,3 +55,9 @@ GeoLite2 data is © MaxMind, used under MaxMind's own GeoLite2 End User License 
 | Track post views | Master toggle. Off by default. Also gates every breakdown below — there's no separate opt-out for those alone. |
 | Show total views in the Statistics widget | Optional. Adds an all-time "Views" line to the public Statistics widget. Off by default, since it makes your traffic figure visible to every visitor. Pages that are served from the page cache may show an older number until the cache refreshes. |
 | GeoLite2 CSV upload | Optional. See "Country breakdown" above. |
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: all recorded post views and visitor statistics, the imported country data, and its settings.
+
+Back up first: make a database backup first. It doesn’t include the imported country data, which can be imported again.

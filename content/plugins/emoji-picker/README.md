@@ -18,3 +18,7 @@ A fast, fully offline way to insert emoji into post/page content, without leavin
 - No accounts, tracking, or remote lookups of any kind — everything ships with the plugin.
 - Comparable in spirit to the WordPress classic editor's native "Insert Special Character" tool, but with search and categorization closer to how Emojipedia itself is browsed — this plugin never contacts Emojipedia or any other third party.
 - Building a theme or plugin that needs the picker's developer API (a trigger button outside the default toolbars, extending the emoji dataset)? See [`docs/DEVELOPER-APIS.md`](../../../docs/DEVELOPER-APIS.md).
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: its settings and every user's list of recently used emoji.

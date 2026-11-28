@@ -15,3 +15,7 @@ First-class Font Awesome icon support for Lumora Press themes and plugins, so no
 - Delivery is either the official jsDelivr CDN (version-pinned) or a self-hosted URL you provide; this plugin does not vendor Font Awesome's own files.
 - The admin post/page editor's own toolbar icons load a separate, pinned Font Awesome copy independently of this plugin, scoped to the editor screen only — the two loads don't currently overlap.
 - Building a theme or plugin that needs Font Awesome's developer API (rendering an icon from PHP, registering an additional icon pack)? See [`docs/DEVELOPER-APIS.md`](../../../docs/DEVELOPER-APIS.md).
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: its settings and cached icon list. Icons already placed in content stay in the text.

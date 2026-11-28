@@ -39,3 +39,7 @@ If a Gallery install's own `config.php` is readable on this server's local files
 "Save &amp; Test Connection" confirms the credentials can open a connection and see the Gallery's own tables, without exposing raw connection errors on the settings screen.
 
 Left with no connection configured, both shortcodes simply render nothing — never a fatal error. A shortcode naming an unknown `gallery` slug (or a connection that gets deleted later) does the same.
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: its settings, including the saved gallery database connection details. Your gallery itself is not touched.

@@ -44,3 +44,9 @@ Applies the same content checks Comment Analysis uses to comments, against every
 ## Notes
 
 - Building a theme or plugin that wants to hook into Stop User Enumeration or Comment/Contact Form Analysis? See [`docs/DEVELOPER-APIS.md`](../../../docs/DEVELOPER-APIS.md) for the extension points.
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: its settings, blacklists and whitelists, and the spam and blocked-request logs.
+
+Back up first: make a database backup first.

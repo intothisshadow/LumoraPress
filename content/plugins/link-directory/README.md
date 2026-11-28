@@ -20,3 +20,9 @@ An admin-organized directory of links to other sites — the kind of "link direc
 - A link's URL is a plain external address — unlike Downloads' URL-type entries, it doesn't route through the Redirects system, so there's no click-hit counting.
 - A thumbnail or link button is an ordinary Media Library image; removing it from an entry, or deleting the entry itself, never deletes the underlying Media item, the same convention Downloads' own thumbnail field uses.
 - Every link — the title and the URL shown beneath it — opens in a new tab.
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: all links and link categories. Images in the Media Library are kept.
+
+Back up first: activate Link Directory and use Link Directory › Export / Import.

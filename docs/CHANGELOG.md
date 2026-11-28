@@ -6,6 +6,7 @@ All notable changes to Lumora Press are documented in this file.
 
 ### Added
 
+- Deleting a plugin can now remove its data too. The new confirmation screen has an "Also delete this plugin's data" option, off by default, that says what will be erased and, for plugins holding content or logs, how to back it up first. Every bundled plugin supports it; posts, Media Library files, and other normal site content are always kept.
 - Downloads &rsaquo; Export / Import moves downloads to another Lumora Press site, or keeps a copy of them: categories, uploaded files, thumbnails, images used in descriptions, external links, download counts, and GitHub links, in one ZIP. Large libraries are processed in steps with a progress bar, and an export too large to upload can be imported from a folder on the server. The GitHub token is never included.
 - A broken plugin or theme no longer takes the whole site down. One that fails while loading is skipped (a theme is replaced by Lumora Classic), and the Plugins or Themes screen shows the error with Resume and, for plugins, Deactivate. A fatal error that can't be skipped shows visitors a "critical error" page, and the administrator is emailed a recovery link (at most one a day, valid for 24 hours). Opening it and signing in starts recovery mode, which pauses the failing plugin or theme for that session only.
 - Activating a plugin or theme now loads it first: one that causes a fatal error stays inactive and the reason is shown.

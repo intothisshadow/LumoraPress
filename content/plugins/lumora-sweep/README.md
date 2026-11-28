@@ -31,3 +31,7 @@ Ported only what's real for Lumora Press's own schema, not WP-Sweep's full WordP
 - **No "auto-drafts."** Lumora's `Draft` posts are real user drafts, not a WordPress-style silent autosave state — nothing here is safe to sweep as one.
 - **No "orphan user meta."** No `user_meta` table exists in this application.
 - **No "transient options."** This application has no transients API or table at all.
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: its cleanup and reminder settings, and its reminder notifications.

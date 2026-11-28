@@ -33,3 +33,9 @@ A dedicated admin screen to manage downloadable files and links — the kind of 
 
 - A file-type download reuses the existing Media library, and a URL-type download reuses the existing Redirects system (so it keeps real hit-counting) — Downloads is a thin, unified admin layer over both, not a separate storage mechanism.
 - If the WordPress Importer plugin is also active, a download added here automatically appears in that plugin's own imported-download shortcode output too, filed by the same category.
+
+## Deleting this plugin
+
+Deactivating or updating the plugin never removes anything. Deleting it removes its files, and keeps its data unless you tick **Also delete this plugin's data** on the confirmation screen. That erases, permanently: all download entries, download categories, GitHub links, the saved GitHub account and access token, and temporary export files. Media Library files and redirects are kept.
+
+Back up first: activate Downloads and use Downloads › Export / Import. A database backup also holds the entries, but not the downloadable files.
