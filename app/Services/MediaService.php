@@ -100,6 +100,14 @@ final class MediaService
     private array $findCache = [];
 
     /**
+     * Which row (if any) each looked-up path belongs to; the row itself comes from
+     * $findCache, so evicting it there is enough. Cleared whenever a row is added.
+     *
+     * @var array<string, int|null>
+     */
+    private array $filePathIds = [];
+
+    /**
      * @param Closure(string, string): bool|null $moveUploadedFile Overrides the default
      *     storage driver's file-move operation for tests. Ignored when $storage is given.
      * @param ?HookManager $hooks Fires 'media_saved'/'media_deleted' for cache invalidation.
@@ -178,6 +186,7 @@ final class MediaService
             ],
         );
 
+        $this->filePathIds = [];
         $media = $this->find((int) $id);
 
         if ($media === null) {
@@ -300,6 +309,7 @@ final class MediaService
             ],
         );
 
+        $this->filePathIds = [];
         $media = $this->find((int) $id);
 
         if ($media === null) {
@@ -475,10 +485,25 @@ final class MediaService
      */
     public function findByFilePath(string $relativePath): ?array
     {
-        return $this->database->fetchOne(
+        if (array_key_exists($relativePath, $this->filePathIds)) {
+            $id = $this->filePathIds[$relativePath];
+
+            return $id === null ? null : $this->find($id);
+        }
+
+        $media = $this->database->fetchOne(
             'SELECT * FROM ' . $this->table() . ' WHERE file_path = :file_path',
             ['file_path' => $relativePath],
         );
+
+        if ($media === null) {
+            return $this->filePathIds[$relativePath] = null;
+        }
+
+        $id = (int) $media['id'];
+        $this->filePathIds[$relativePath] = $id;
+
+        return $this->findCache[$id] = $media;
     }
 
     public function updateMetadata(int $id, ?string $altText, ?string $caption, ?string $description, ?string $notes): void

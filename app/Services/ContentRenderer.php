@@ -69,6 +69,19 @@ final class ContentRenderer
      */
     private const MORE_TAG_HTML_MARKER_PATTERN = '#<p[^>]*>\s*<span[^>]*\bclass="lp-more-tag"[^>]*>.*?</span>\s*</p>|<span[^>]*\bclass="lp-more-tag"[^>]*>.*?</span>#is';
 
+    /**
+     * Bounds the memory a long-running request (an index rebuild, an export) can hold.
+     */
+    private const PLAIN_TEXT_CACHE_LIMIT = 100;
+
+    /**
+     * toPlainText() results for this request: the meta description, excerpt, and reading
+     * time all ask for the same text, and each miss runs every filter and shortcode.
+     *
+     * @var array<string, string>
+     */
+    private array $plainTextCache = [];
+
     public function __construct(
         private readonly MarkdownParser $markdown,
         private readonly HtmlSanitizer $sanitizer,
@@ -401,6 +414,12 @@ final class ContentRenderer
             return $content;
         }
 
+        $cacheKey = $format->value . ':' . hash('sha256', $content);
+
+        if (isset($this->plainTextCache[$cacheKey])) {
+            return $this->plainTextCache[$cacheKey];
+        }
+
         $html = $this->render($content, $format);
 
         // strip_tags() alone concatenates adjacent elements with no
@@ -423,6 +442,12 @@ final class ContentRenderer
         // also lands before trailing punctuation immediately following
         // an inline element (e.g. "<code>code</code>." -> "code ."),
         // which this undoes.
-        return (string) preg_replace('/\s+([.,!?;:)])/', '$1', $collapsed);
+        $plainText = (string) preg_replace('/\s+([.,!?;:)])/', '$1', $collapsed);
+
+        if (count($this->plainTextCache) >= self::PLAIN_TEXT_CACHE_LIMIT) {
+            $this->plainTextCache = [];
+        }
+
+        return $this->plainTextCache[$cacheKey] = $plainText;
     }
 }
