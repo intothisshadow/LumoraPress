@@ -2,6 +2,12 @@
 
 All notable changes to Lumora Press are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- A guide to running a site behind Cloudflare (`docs/CLOUDFLARE.md`): visitor addresses, security and cache rules, testing, and what to do about "max_user_connections" database errors.
+
 ## [1.3.0] — 2026-11-28
 
 ### Bundled versions

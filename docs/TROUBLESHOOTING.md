@@ -8,6 +8,10 @@
 
 The database host, port, name, user, or password entered in step 1 of the installer are incorrect, or the MySQL/MariaDB server is not reachable from the web server. Verify the credentials with a separate MySQL client before retrying.
 
+## "User already has more than 'max_user_connections' active connections"
+
+On a working site, this entry in **Maintenance** &rsaquo; **Logs** means more requests were running at once than your host's connection limit allows. The credentials are fine. See [Database connection errors](CLOUDFLARE.md#database-connection-errors) for how to check the limit and what to do.
+
 ## "Direct access is not permitted." on `/admin/`, or a web server 404 on `/admin/login`
 
 The front page loads, but the admin area doesn't. Both symptoms mean the web server isn't sending requests to `index.php`, so the rewrite rules in the root `.htaccess` aren't running. Check, in order:
