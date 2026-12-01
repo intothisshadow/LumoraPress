@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace LumoraPress\Services;
 
+use LumoraPress\Core\Http\TrustedProxies;
 use LumoraPress\Core\PressConfig;
 
 /**
@@ -271,6 +272,10 @@ final class PerformanceCheckService
         $hasForwardedHeader = ($this->server['HTTP_X_FORWARDED_FOR'] ?? '') !== '' || ($this->server['HTTP_CF_CONNECTING_IP'] ?? '') !== '';
 
         if ($hasForwardedHeader && $this->trustedProxies === []) {
+            if (TrustedProxies::visitorAlreadyResolved($this->server)) {
+                return $this->check('proxy', 'Reverse proxy', self::STATUS_OK, 'A proxy is in front of this site, and the server already supplies the visitor\'s address.');
+            }
+
             return $this->check(
                 'proxy',
                 'Reverse proxy',

@@ -89,6 +89,34 @@ final class TrustedProxies
     }
 
     /**
+     * Whether REMOTE_ADDR is already the visitor named by the forwarded headers, as it is
+     * when the web server restores visitor addresses before PHP runs. Cloudflare's header
+     * wins over X-Forwarded-For, whose first entry is the visitor in a multi-hop chain.
+     * For diagnostics only: the headers are unverified, so never choose an address with this.
+     *
+     * @param array<string, mixed> $server
+     */
+    public static function visitorAlreadyResolved(array $server): bool
+    {
+        $visitor = trim((string) ($server['HTTP_CF_CONNECTING_IP'] ?? ''));
+
+        if ($visitor === '') {
+            $visitor = trim(explode(',', (string) ($server['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+        }
+
+        $addresses = [self::normalizeIp((string) ($server['REMOTE_ADDR'] ?? '')), self::normalizeIp($visitor)];
+
+        foreach ($addresses as $address) {
+            if (filter_var($address, FILTER_VALIDATE_IP) === false) {
+                return false;
+            }
+        }
+
+        // Compared as bytes, so differently written IPv6 addresses still match.
+        return inet_pton($addresses[0]) === inet_pton($addresses[1]);
+    }
+
+    /**
      * Returns $server with REMOTE_ADDR replaced by the visitor's address and HTTPS set when
      * the proxy reports a secure connection. The proxy's own address is kept in
      * LP_PROXY_ADDR so the settings screen can show what was resolved.

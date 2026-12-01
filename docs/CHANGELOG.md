@@ -11,6 +11,7 @@ All notable changes to Lumora Press are documented in this file.
 ### Fixed
 
 - Adding a second category from the post editor no longer fails with "Not permitted." until the editor is reloaded. An expired session now says to reload the page.
+- The "Reverse proxy" speed check no longer asks for attention when your server already supplies the visitor's real address, as many hosts behind Cloudflare do.
 
 ## [1.3.0] — 2026-11-28
 

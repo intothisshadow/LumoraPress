@@ -40,8 +40,6 @@ Do this as soon as Cloudflare is on. If Lumora Press sees Cloudflare's address i
 3. **If it matches yours**, your server already restores visitor addresses. Leave **Trusted proxy addresses** empty.
 4. **If it shows a Cloudflare address**, paste all the IPv4 and IPv6 ranges from [cloudflare.com/ips](https://www.cloudflare.com/ips/) into **Trusted proxy addresses**, one per line, save, and check that your own address now appears.
 
-In the third case, the speed checks on the same tab may still warn that requests arrive with forwarded-address headers and no proxy is trusted. You can ignore that warning as long as **Visitor address in use** is your own address.
-
 Check this again if you change hosts. Cloudflare occasionally changes its ranges, so if you entered them yourself, review the list now and then.
 
 ## 3. Add security rules
