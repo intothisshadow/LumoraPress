@@ -4948,9 +4948,14 @@ select:focus {
 
 .lp-category-quick-add .lp-field {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 0.5rem;
     margin: 0.5rem 0 0;
+}
+
+.lp-category-quick-add .lp-field input[type="text"] {
+    align-self: stretch;
 }
 
 .lp-field--checkbox {
