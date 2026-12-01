@@ -863,9 +863,10 @@ final class PostService
      * filter, Trashed posts are excluded from this "All" view; pass
      * PostStatus::Trashed explicitly to see the Trash list itself.
      *
-     * @param array{term?: string, authorId?: int, categoryId?: int, tagId?: int, dateFrom?: string, dateTo?: string} $filters
-     *     term: matches title (LIKE). authorId/categoryId/tagId: exact
-     *     match. dateFrom/dateTo: 'Y-m-d' strings against created_at.
+     * @param array{term?: string, titleOnly?: bool, authorId?: int, categoryId?: int, tagId?: int, dateFrom?: string, dateTo?: string} $filters
+     *     term: matches title or content (LIKE), or just the title with titleOnly.
+     *     authorId/categoryId/tagId: exact match. dateFrom/dateTo: 'Y-m-d'
+     *     strings against created_at.
      * @return array{posts: array<int, Post>, total: int, page: int, perPage: int, totalPages: int}
      */
     public function paginateForAdmin(int $page = 1, int $perPage = 20, ?PostStatus $statusFilter = null, array $filters = []): array
@@ -886,8 +887,17 @@ final class PostService
         $joins = '';
 
         if (($filters['term'] ?? '') !== '') {
-            $conditions[] = 'p.title LIKE :term';
-            $params['term'] = '%' . $filters['term'] . '%';
+            $like = '%' . $filters['term'] . '%';
+
+            if ($filters['titleOnly'] ?? false) {
+                $conditions[] = 'p.title LIKE :term';
+                $params['term'] = $like;
+            } else {
+                // MySQL's real prepared statements reject a repeated named placeholder.
+                $conditions[] = '(p.title LIKE :term_title OR p.content LIKE :term_content)';
+                $params['term_title'] = $like;
+                $params['term_content'] = $like;
+            }
         }
 
         if (($filters['authorId'] ?? 0) > 0) {

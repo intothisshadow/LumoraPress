@@ -198,7 +198,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['form'] ?? null)
 
     $linkPickerItems = [];
 
-    foreach ($kernel->posts->paginateForAdmin(1, 25, null, $linkPickerFilters)['posts'] as $resultPost) {
+    foreach ($kernel->posts->paginateForAdmin(1, 25, null, $linkPickerFilters + ['titleOnly' => true])['posts'] as $resultPost) {
         $linkPickerDate = $resultPost->publishedAt ?? $resultPost->updatedAt;
         $linkPickerItems[] = [
             'title' => $resultPost->title,

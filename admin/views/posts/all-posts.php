@@ -157,7 +157,7 @@ $tagsByPost = $kernel->tags->tagsForPosts(array_map(static fn ($listedPostForTag
                     <input type="hidden" name="status" value="<?= esc_attr($statusFilter->value) ?>">
                 <?php endif; ?>
                 <p class="lp-field">
-                    <label for="posts-q">Search title</label>
+                    <label for="posts-q">Search title &amp; content</label>
                     <input type="text" id="posts-q" name="q" value="<?= esc_attr($termFilter) ?>">
                 </p>
                 <p class="lp-field">

@@ -8,6 +8,10 @@ All notable changes to Lumora Press are documented in this file.
 
 - A guide to running a site behind Cloudflare (`docs/CLOUDFLARE.md`): visitor addresses, security and cache rules, testing, and what to do about "max_user_connections" database errors.
 
+### Changed
+
+- The search on Posts &rsaquo; All Posts now looks inside post content as well as titles, matching Pages. The editors' link picker still searches post titles only.
+
 ### Fixed
 
 - Adding a second category from the post editor no longer fails with "Not permitted." until the editor is reloaded. An expired session now says to reload the page.
