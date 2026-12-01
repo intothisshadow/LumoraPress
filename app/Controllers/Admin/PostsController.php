@@ -751,18 +751,27 @@ final class PostsController
      */
     public function quickAddCategory(array $post, bool $canEditPosts, ?string $csrfToken): void
     {
-        if (!$canEditPosts || !Csrf::verify('add_category', $csrfToken)) {
+        if (!$canEditPosts) {
             http_response_code(403);
             echo json_encode(['error' => 'Not permitted.']);
 
             return;
         }
 
+        if (!Csrf::verify('add_category', $csrfToken)) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Your session expired. Reload the page and try again.']);
+
+            return;
+        }
+
+        // Tokens are single-use, so every response past this point hands back the next one.
+        $nextToken = Csrf::token('add_category');
         $name = trim((string) ($post['name'] ?? ''));
 
         if ($name === '') {
             http_response_code(422);
-            echo json_encode(['error' => 'A category name is required.']);
+            echo json_encode(['error' => 'A category name is required.', 'csrfToken' => $nextToken]);
 
             return;
         }
@@ -771,11 +780,11 @@ final class PostsController
             $category = $this->categories->findOrCreateByName($name);
         } catch (\InvalidArgumentException $exception) {
             http_response_code(422);
-            echo json_encode(['error' => $exception->getMessage()]);
+            echo json_encode(['error' => $exception->getMessage(), 'csrfToken' => $nextToken]);
 
             return;
         }
 
-        echo json_encode(['data' => ['id' => $category->id, 'name' => $category->name]]);
+        echo json_encode(['data' => ['id' => $category->id, 'name' => $category->name], 'csrfToken' => $nextToken]);
     }
 }

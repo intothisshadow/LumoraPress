@@ -87,6 +87,11 @@
         function submit() {
             var name = input.value.trim();
 
+            // A second Enter while a request is in flight would reuse its single-use token.
+            if (button.disabled) {
+                return;
+            }
+
             if (name === '') {
                 showError('Enter a category name first.');
 
@@ -104,6 +109,10 @@
             fetch(details.dataset.addUrl, { method: 'POST', body: formData })
                 .then(function (response) { return response.json(); })
                 .then(function (json) {
+                    if (json.csrfToken) {
+                        details.dataset.addCsrf = json.csrfToken;
+                    }
+
                     if (json.error) {
                         throw new Error(json.error);
                     }
