@@ -39,6 +39,31 @@
             submitButton.hidden = true;
         }
 
+        function showError(message) {
+            var status = document.querySelector('[data-lp-geoip-status]');
+            var alert = document.createElement('div');
+            var back = document.createElement('a');
+
+            alert.className = 'lp-alert lp-alert--error';
+            alert.setAttribute('role', 'alert');
+            alert.textContent = message + ' ';
+            back.href = form.getAttribute('action');
+            back.textContent = 'Back to the import form';
+            alert.appendChild(back);
+
+            if (status) {
+                status.textContent = 'Import stopped.';
+            }
+
+            // Takes the place of the "leave this page open" notice and the Continue button.
+            if (form.previousElementSibling) {
+                form.previousElementSibling.hidden = true;
+            }
+
+            form.hidden = true;
+            form.parentNode.insertBefore(alert, form);
+        }
+
         function tick() {
             fetch(form.getAttribute('action') || window.location.href, {
                 method: 'POST',
@@ -54,6 +79,12 @@
                     return response.json();
                 })
                 .then(function (data) {
+                    if (data.error) {
+                        showError(data.error);
+
+                        return;
+                    }
+
                     if (data.done) {
                         window.location.href = data.redirect;
 

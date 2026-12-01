@@ -52,6 +52,8 @@ final class ViewStatsService
 
     private const RANGE_UNPACK_FORMAT = 'Nstart/Nend/a2country';
 
+    private const CSV_FILE_NAMES = ['GeoLite2-Country-Blocks-IPv4.csv', 'GeoLite2-Country-Locations-en.csv'];
+
     /** How old imported GeoIP data can get before geoipIsStale() flags it — see that method's docblock. */
     private const STALE_AFTER_SECONDS = 6 * 30 * 24 * 60 * 60;
 
@@ -348,6 +350,12 @@ final class ViewStatsService
     {
         $countryByGeonameId = $this->readLocationsCsv($locationsCsvPath);
 
+        if ($countryByGeonameId === []) {
+            $this->discardBuildingFile();
+
+            throw new RuntimeException('The Locations CSV file lists no countries. The existing country data was kept.');
+        }
+
         $blocksHandle = fopen($blocksCsvPath, 'rb');
 
         if ($blocksHandle === false) {
@@ -426,7 +434,20 @@ final class ViewStatsService
         }
 
         if ($done) {
+            clearstatcache(true, $buildingPath);
+
+            // Replacing good data with an empty file would silently stop the country breakdown.
+            if (filesize($buildingPath) === 0) {
+                $this->discardBuildingFile();
+
+                throw new RuntimeException(($isFirstBatch && $rowsRead === 0
+                    ? 'The Blocks CSV file has a header row but no data.'
+                    : 'The import found no usable ranges: no row in the Blocks CSV file has an IPv4 network whose location appears in the Locations CSV file.')
+                    . ' The existing country data was kept.');
+            }
+
             $this->finalizeGeoipImport($buildingPath);
+            $this->deleteImportedCsvFiles($blocksCsvPath, $locationsCsvPath);
         }
 
         return [
@@ -439,6 +460,29 @@ final class ViewStatsService
     private function geoipBuildingPath(): string
     {
         return $this->geoipRangesPath . '.building';
+    }
+
+    private function discardBuildingFile(): void
+    {
+        if (is_file($this->geoipBuildingPath())) {
+            unlink($this->geoipBuildingPath());
+        }
+    }
+
+    /**
+     * Removes this plugin's own copies of the CSVs, which are tens of megabytes. Only the
+     * two expected names beside the ranges file qualify, so files kept anywhere else on
+     * the server are never touched.
+     */
+    private function deleteImportedCsvFiles(string ...$paths): void
+    {
+        $storage = realpath(dirname($this->geoipRangesPath));
+
+        foreach ($paths as $path) {
+            if (in_array(basename($path), self::CSV_FILE_NAMES, true) && is_file($path) && realpath(dirname($path)) === $storage) {
+                unlink($path);
+            }
+        }
     }
 
     /**

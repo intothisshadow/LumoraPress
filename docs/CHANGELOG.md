@@ -16,6 +16,8 @@ All notable changes to Lumora Press are documented in this file.
 
 - Adding a second category from the post editor no longer fails with "Not permitted." until the editor is reloaded. An expired session now says to reload the page.
 - Pages and posts do less work per view: the plain text used for descriptions, excerpts, and reading time is built once per request instead of running every shortcode again, Lumora Classic no longer builds a description from the content when a custom meta description replaces it, and an image used several times is looked up once.
+- Visitor Stats refuses a GeoLite2 import that finds no usable country ranges, saying why, instead of replacing your country data with an empty file.
+- Visitor Stats deletes its copies of the two GeoLite2 CSV files after a successful import, instead of leaving tens of megabytes in `storage/geoip/`. A failed import message now also appears when the import runs automatically.
 - The "Reverse proxy" speed check no longer asks for attention when your server already supplies the visitor's real address, as many hosts behind Cloudflare do.
 
 ## [1.3.0] — 2026-11-28

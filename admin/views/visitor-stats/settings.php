@@ -170,6 +170,11 @@ if ($form === 'visitor_stats_geoip_import_batch' && Csrf::verify('visitor_stats_
             $error = 'Import failed: ' . $exception->getMessage();
         }
     }
+
+    // The script would otherwise resubmit the form with its used-up token and lose the message.
+    if ($isAjaxContinueRequest && $error !== null) {
+        $respondJson(['error' => $error]);
+    }
 }
 
 if (isset($_GET['geoip_ready']) && $geoipBatchState === null && $error === null) {
