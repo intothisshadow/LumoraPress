@@ -21729,3 +21729,92 @@ The Downloads plugin has no export (from reading the code on 2026-11-28). Mainte
 
 - [x] The plugin's README and the root `README.md` describe what the export includes and leaves out.
 - [x] Tests for a round trip (including external links, categories, thumbnails and GitHub sources), missing and rejected files, malformed input, and credentials being absent from the export.
+
+## 1.4.0 (2026-12-04)
+
+## LP-245. False Reverse Proxy Warning When the Server Restores Visitor Addresses
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+Settings &rsaquo; Performance &rsaquo; Speed shows "Reverse proxy: Needs attention" whenever a request carries `X-Forwarded-For` or `CF-Connecting-IP` and the trusted proxy list is empty (`PerformanceCheckService::proxy()`). On a server that already restores the visitor address before PHP runs, `REMOTE_ADDR` is correct and still matches the forwarded header, so the warning is wrong and nothing needs configuring. Seen on a live Cloudflare site on 2026-11-28.
+
+- [x] Report OK, saying the server already supplies the visitor address, when the trusted list is empty and `REMOTE_ADDR` matches the forwarded visitor address (compare normalised addresses, including IPv6 and multi-hop `X-Forwarded-For`).
+- [x] Keep the warning when the forwarded address differs from `REMOTE_ADDR`.
+- [x] Unit tests for both cases.
+- [x] Update `docs/CLOUDFLARE.md`, which currently says the warning can be ignored in one setup.
+
+## LP-246. Page Content Rendered More Than Once Per Request
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+For a post or page without an excerpt, `header.php` calls `content_plain_text()` to build the social description, which runs the full render (Markdown/sanitizer, filters, and every shortcode); the template then renders the same content again. It happens even when a custom meta description replaces the result. `post_reading_time` and excerpt helpers in `content-display-functions.php` also call `content_plain_text()`. Download descriptions add one `MediaService::findByFilePath()` query per upload image on each pass. Found on 2026-12-01 in a live error log, where a database query timed out during the header render; the extra work is not confirmed as the cause of the timeouts or of the `max_user_connections` errors.
+
+- [x] Render a given item's content at most once per request for plain-text uses, fixed in core so bundled and custom themes benefit without template changes.
+- [x] Skip building the content-based description when a custom meta description already provides it, updating Lumora Classic and every theme under `custom themes/`.
+- [x] Reuse media lookups by file path within a request.
+- [x] Check that shortcodes with per-render behaviour (pagination, unique element IDs, enqueued assets) still work. Display rendering is not cached, so they behave as before; a page without a custom meta description or excerpt still renders twice (once for plain text, once for display).
+- [x] Unit tests, including one counting shortcode runs for a page without an excerpt.
+
+## LP-247. Quick-Adding a Second Category Fails in the Post Editor
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+The post editor's quick-add sends a single-use `add_category` token. `PostsController::quickAddCategory()` returns no replacement and `admin/assets/js/category-quick-add.js` keeps reusing the old one, so after one add every later one fails with "Not permitted." until the editor is reloaded. Seen on 2026-12-01 as repeated `add_category` token failures in a live site's security log.
+
+- [x] Return a fresh `csrfToken` with every response that consumed the token, including the empty-name and invalid-name errors.
+- [x] Have the script store it for the next request.
+- [x] Show a message suggesting a reload when the token is invalid or expired, instead of "Not permitted."
+- [x] Regression test covering two adds in a row.
+
+## LP-248. Search Inside Post Content on All Posts
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+Posts &rsaquo; All Posts searches titles only ("Search title"), while Pages &rsaquo; All Pages searches title and content. `PostService::paginateForAdmin()` matches `p.title` alone; `PageService::paginateForAdmin()` matches `title` or `content`.
+
+- [x] Make the term filter in `PostService::paginateForAdmin()` match title or content, with two separate placeholders as `PageService` uses.
+- [x] Change the field label in `admin/views/posts/all-posts.php` to "Search title & content", matching Pages.
+- [x] Check the internal link picker in the post, page, and Download editors, which uses the same filter, and decide whether it should keep matching titles only. Decided: posts stay title-only there (`titleOnly` filter).
+- [x] Check the result count and speed on a large number of posts. Measured 2026-12-01 on local MySQL 8.0, 20,000 posts of about 4 KB: about 835 ms for count plus first page, against 48 ms for titles only.
+- [x] Tests for a content-only match, combined with the other filters and status tabs.
+
+## LP-249. Handle a Full Database Connection Limit Gracefully
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+When the database user already holds `max_user_connections` connections, `Database::connect()` in `include/bootstrap.php` fails at once and the visitor gets a generic `500` error from `ErrorHandler`. Seen on two live sites with a limit of 20, during short traffic bursts (2026-11-29 and 2026-11-30). This would soften brief spikes; it would not fix a sustained flood or slow requests.
+
+- [x] Retry the connection once after a short wait, only for the connection-limit errors (MySQL/MariaDB 1203 and 1040, plus 1226 when it names `max_user_connections`, which is how a limit set on one account is reported), never for wrong credentials or an unreachable server.
+- [x] If it still fails, answer with `503` and a `Retry-After` header and a plain "busy, try again shortly" page, in the form the caller expects for background (JSON) requests.
+- [x] Keep logging the underlying cause, and consider limiting repeated identical entries during a burst.
+- [x] Check that waiting requests can't make a flood worse by tying up PHP workers; keep the wait short and decide whether it needs a setting. Decided: one 300 ms wait, no setting; any connection failure gets the 503, only limit errors are retried.
+- [x] Tests for the retry, the error codes that qualify, and the `503` response.
+
+## LP-250. PHP Support Notice in the Next Release Notes
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+- [x] Keep PHP 8.2 installable, as Lumora Gallery does: the installer and updater minimum stays 8.2.0, and so do the bundled `Requires PHP` headers.
+- [x] Remove PHP 8.2 from the test matrix and the test suite's Composer platform.
+- [x] Update the supported versions (8.3 to 8.6) in the README, developer docs, changelog, and project instructions.
+- [x] Include the following notice in the next release notes:
+
+> Just a quick update on my scripts: since PHP 8.2’s active support wrapped up back on December 31, 2024, and its security support officially ends on December 31, 2026, I’ll be stepping away from testing and supporting PHP 8.2 moving forward.
+>
+> Recommendation: To keep everything running smoothly and securely, I recommend upgrading to PHP 8.3, 8.4, or 8.5 (for what it’s worth, I’m currently running 8.5 myself!).
+>
+> Additionally, following the PHP 8.6 launch on November 19, I’ve officially added support for it across my projects!
+>
+> Thanks for understanding! ✨
+
+## LPP-042. Visitor Stats: refuse an empty GeoIP import and delete the CSV files afterwards
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+Found by reading the code while comparing the GeoIP import with Lumora Fiction's (not reproduced in a running install). `ViewStatsService::importGeoCsvBatch()` ends by calling `finalizeGeoipImport()`, which sorts the `.building` file and renames it over `ranges.bin` without checking that it holds anything, so a pair of files with the expected columns but no usable rows would replace good country data with an empty file and the country breakdown would stop working with no error. Separately, nothing in the plugin deletes `GeoLite2-Country-Blocks-IPv4.csv` and `GeoLite2-Country-Locations-en.csv` from `storage/geoip/` after an import (the only `unlink` is of the `.building` file), so tens of megabytes stay behind until the next upload overwrites them.
+
+- [x] Confirm both behaviours with a test before changing anything
+- [x] An import whose finished result holds no ranges is refused with a message saying what was wrong with the file; the existing `ranges.bin`, its range count and its imported date stay as they were, and the empty `.building` file is removed
+- [x] After a successful import the two CSV files in `storage/geoip/` are deleted; a failed or unfinished import keeps what it needs to continue, and files the administrator placed elsewhere on the server are never touched
+- [x] Documented: the plugin's `README.md` (it currently says the uploaded files are saved to `storage/geoip/`) and `docs/CHANGELOG.md`; the plugin's version is bumped at Release
+- [x] Tests: an empty result leaves the old data in use, a good import replaces it and removes the CSV files, a failed batch keeps them, and a source file outside `storage/geoip/` survives

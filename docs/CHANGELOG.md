@@ -2,7 +2,11 @@
 
 All notable changes to Lumora Press are documented in this file.
 
-## [Unreleased]
+## [1.4.0] — 2026-12-04
+
+### Bundled versions
+
+- Bundled components with new versions in this release: Visitor Stats 0.3.1 and the Lumora Classic theme 0.8.2. Each can be updated on its own when a release carries its package.
 
 ### Added
 
