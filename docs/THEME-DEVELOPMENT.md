@@ -24,7 +24,7 @@ License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Tags: blog, minimal
 Requires at least: 0.6.0
-Requires PHP: 8.2
+Requires PHP: 8.3
 */
 ```
 

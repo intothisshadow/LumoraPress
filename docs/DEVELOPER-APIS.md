@@ -509,7 +509,7 @@ declare(strict_types=1);
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Tags: comma, separated, tags
  * Requires at least: 0.6.0
- * Requires PHP: 8.2
+ * Requires PHP: 8.3
  * Requires Plugins: some-other-plugin-slug
  */
 
