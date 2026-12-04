@@ -22,6 +22,8 @@ mysql -u your_db_user -p -e "SELECT @@SESSION.max_user_connections, @@GLOBAL.max
 
 The first number is the limit for this user. `0` means no limit is set at that level. Limits of around 10 to 50 are usual on shared hosting.
 
+Visitors affected get a "temporarily unavailable" page, which your access log records as status `503`. Repeats of the same error are logged at most once a minute.
+
 Check your server's access log for the times in the error log. Cloudflare helps when the cause is unwanted traffic. It doesn't help when your own pages are slow, because by default Cloudflare passes every page request on to your server. In that case, or if the traffic is legitimate, ask your host about the limit. Other sites or scripts using the same database user share it.
 
 ## 1. Connect your domain
@@ -135,7 +137,7 @@ This rule stops floods from one address. It won't stop a crawler that spreads it
 
 ### Block a single flooding address
 
-To find what triggered a connection error, search your access log for `500` responses at the time of the error. The two logs may use different time zones, so look for the same minutes and seconds if the hours don't match.
+To find what triggered a connection error, search your access log for `503` responses (`500` on versions before 1.4.0) at the time of the error. The two logs may use different time zones, so look for the same minutes and seconds if the hours don't match.
 
 If one address made those requests, name a rule `Block flooder` and set the action to **Block**, replacing the example with that address:
 

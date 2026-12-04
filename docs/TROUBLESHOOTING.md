@@ -10,7 +10,7 @@ The database host, port, name, user, or password entered in step 1 of the instal
 
 ## "User already has more than 'max_user_connections' active connections"
 
-On a working site, this entry in **Maintenance** &rsaquo; **Logs** means more requests were running at once than your host's connection limit allows. The credentials are fine. See [Database connection errors](CLOUDFLARE.md#database-connection-errors) for how to check the limit and what to do.
+On a working site, this entry in **Maintenance** &rsaquo; **Logs** means more requests were running at once than your host's connection limit allows. The credentials are fine. Lumora Press tries once more after a short wait, then asks the visitor to try again shortly. Repeats of the same error are logged at most once a minute, and the next entry says how many were left out. See [Database connection errors](CLOUDFLARE.md#database-connection-errors) for how to check the limit and what to do.
 
 ## "Direct access is not permitted." on `/admin/`, or a web server 404 on `/admin/login`
 

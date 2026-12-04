@@ -19,6 +19,7 @@ namespace LumoraPress\Core\Errors;
 
 use Closure;
 use ErrorException;
+use LumoraPress\Core\Database\DatabaseConnectionException;
 use Throwable;
 
 /**
@@ -27,6 +28,8 @@ use Throwable;
  */
 final class ErrorHandler
 {
+    private const REPEAT_INTERVAL_SECONDS = 60;
+
     public function __construct(
         private readonly string $logDirectory,
         private readonly bool $debug = false,
@@ -120,21 +123,58 @@ final class ErrorHandler
 
     private function log(Throwable $exception): void
     {
+        if (!is_dir($this->logDirectory) || !is_writable($this->logDirectory)) {
+            return;
+        }
+
+        $message = $this->messageWithCauses($exception);
+
+        if ($exception instanceof DatabaseConnectionException) {
+            $message = $this->limitRepeats($message);
+
+            if ($message === null) {
+                return;
+            }
+        }
+
         $entry = sprintf(
             "[%s] %s: %s in %s:%d\n%s\n\n",
             date('Y-m-d H:i:s'),
             $exception::class,
-            $this->messageWithCauses($exception),
+            $message,
             $exception->getFile(),
             $exception->getLine(),
             $exception->getTraceAsString(),
         );
 
-        $logFile = rtrim($this->logDirectory, '/') . '/error.log';
+        error_log($entry, 3, rtrim($this->logDirectory, '/') . '/error.log');
+    }
 
-        if (is_dir($this->logDirectory) && is_writable($this->logDirectory)) {
-            error_log($entry, 3, $logFile);
+    /**
+     * A burst fails many requests with the same cause at once, which would bury every other
+     * entry. Each cause is written once per interval; a marker file counts the rest (there
+     * is no database to count them in) and the next entry reports the total.
+     *
+     * @return string|null the message to log, or null to skip this one
+     */
+    private function limitRepeats(string $message): ?string
+    {
+        $marker = rtrim($this->logDirectory, '/') . '/db-connection-' . hash('sha256', $message) . '.last';
+        clearstatcache(true, $marker);
+        $loggedAt = is_file($marker) ? (int) filemtime($marker) : null;
+        $skipped = $loggedAt === null ? 0 : (int) file_get_contents($marker);
+
+        if ($loggedAt !== null && time() - $loggedAt < self::REPEAT_INTERVAL_SECONDS) {
+            file_put_contents($marker, (string) ($skipped + 1), LOCK_EX);
+            // The interval runs from the last logged entry, not the last failure.
+            touch($marker, $loggedAt);
+
+            return null;
         }
+
+        file_put_contents($marker, '0', LOCK_EX);
+
+        return $skipped === 0 ? $message : sprintf('%s [%d more like this were not logged since the previous entry]', $message, $skipped);
     }
 
     /**
@@ -161,11 +201,32 @@ final class ErrorHandler
 
     private function render(Throwable $exception): void
     {
+        if ($exception instanceof DatabaseConnectionException) {
+            $this->renderUnavailable($exception);
+
+            return;
+        }
+
         if (!headers_sent()) {
             http_response_code(500);
         }
 
         echo $this->debug ? $this->renderDebug($exception) : $this->renderFriendly();
+    }
+
+    private function renderUnavailable(DatabaseConnectionException $exception): void
+    {
+        $response = DatabaseUnavailableResponse::for($_SERVER);
+
+        if (!headers_sent()) {
+            http_response_code(DatabaseUnavailableResponse::STATUS);
+
+            foreach ($response['headers'] as $header) {
+                header($header);
+            }
+        }
+
+        echo $this->debug ? $this->renderDebug($exception) : $response['body'];
     }
 
     private function renderFriendly(): string

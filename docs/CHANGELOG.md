@@ -10,6 +10,7 @@ All notable changes to Lumora Press are documented in this file.
 
 ### Changed
 
+- When the database can't be reached, visitors get a "temporarily unavailable, try again shortly" page (status 503, never cached) instead of a critical error, and background requests get the same answer as JSON. A full connection limit is retried once after a short wait, and repeats of the same connection error are logged at most once a minute, with a count of the ones left out.
 - The search on Posts &rsaquo; All Posts now looks inside post content as well as titles, matching Pages. The editors' link picker still searches post titles only.
 
 ### Fixed

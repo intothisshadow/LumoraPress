@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace LumoraPress\Core\Database;
 
+use Closure;
 use PDO;
 use PDOException;
 use PDOStatement;
@@ -28,6 +29,12 @@ use Throwable;
  */
 final class Database
 {
+    /** Too many connections (server-wide) and max_user_connections reached: both clear on their own. */
+    private const CONNECTION_LIMIT_ERRORS = [1040, 1203];
+
+    /** Kept short, because a waiting request holds a PHP worker during exactly the bursts that cause this. */
+    private const RETRY_DELAY_MICROSECONDS = 300_000;
+
     private function __construct(
         private readonly PDO $pdo,
     ) {
@@ -47,21 +54,52 @@ final class Database
     ): self {
         $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $host, $port, $database, $charset);
 
+        $open = static fn (): PDO => new PDO($dsn, $username, $password, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            // Some hosts' PDO builds default to unbuffered results, where one
+            // half-read result set blocks the next query (error 2014).
+            // The PDO::MYSQL_* constants are deprecated on 8.5; Pdo\Mysql exists from 8.4.
+            (class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY) => true,
+        ]);
+
+        return new self(self::openWithRetry($open, usleep(...)));
+    }
+
+    /**
+     * Opens a connection, trying once more after a short wait when the only problem is a
+     * full connection limit. Public so the policy can be exercised without a server.
+     *
+     * @param Closure(): PDO $open
+     * @param Closure(int): void $wait receives microseconds
+     */
+    public static function openWithRetry(Closure $open, Closure $wait): PDO
+    {
         try {
-            $pdo = new PDO($dsn, $username, $password, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-                // Some hosts' PDO builds default to unbuffered results, where one
-                // half-read result set blocks the next query (error 2014).
-                // The PDO::MYSQL_* constants are deprecated on 8.5; Pdo\Mysql exists from 8.4.
-                (class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY) => true,
-            ]);
+            try {
+                return $open();
+            } catch (PDOException $exception) {
+                if (!self::isConnectionLimit($exception)) {
+                    throw $exception;
+                }
+
+                $wait(self::RETRY_DELAY_MICROSECONDS);
+
+                return $open();
+            }
         } catch (PDOException $exception) {
             throw new DatabaseConnectionException('Unable to connect to the database.', previous: $exception);
         }
+    }
 
-        return new self($pdo);
+    private static function isConnectionLimit(PDOException $exception): bool
+    {
+        $code = (int) ($exception->errorInfo[1] ?? $exception->getCode());
+
+        // 1226 is how a limit set on the account itself is reported; it also covers hourly quotas.
+        return in_array($code, self::CONNECTION_LIMIT_ERRORS, true)
+            || ($code === 1226 && str_contains($exception->getMessage(), 'max_user_connections'));
     }
 
     /**
