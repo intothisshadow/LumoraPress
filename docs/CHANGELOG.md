@@ -4,8 +4,13 @@ All notable changes to Lumora Press are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Plugin dependencies are now enforced. A plugin whose `Requires Plugins:` header names other plugins is activated only once those are installed and active, and a plugin that an active plugin depends on can't be deactivated until that plugin is. The message says which plugins are missing or in the way. Bulk activate and deactivate put the selected plugins in the right order, so a plugin and the one it needs can be handled together. The Dependencies line in a plugin's Details now says whether each one is inactive or not installed.
+
 ### Changed
 
+- Faster public pages on large blogs. The home page, category, tag, author and date archives, search results and every feed used to run a few database queries for each post shown (for its categories, tags, author, and featured image and its thumbnails), so a page of 10 posts with featured images ran about 70 more queries than needed. They now load these for the whole page at once, so a page costs about the same 12–14 queries however many posts it shows and however large the blog is.
 - Backups downloaded from Maintenance &rsaquo; Updates are now named `LumoraPress-files-…` and `LumoraPress-db-…`, followed by the version and the date and time the backup was made.
 
 ### Security

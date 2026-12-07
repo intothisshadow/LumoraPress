@@ -72,6 +72,14 @@ final class CategoryService
     private ?array $postCountCache = null;
 
     /**
+     * categoriesForPost() results keyed by post id. A listing's template asks for each
+     * post's categories more than once, and primeForPosts() fills it for a whole page.
+     *
+     * @var array<int, array<int, Category>>
+     */
+    private array $forPostCache = [];
+
+    /**
      * The site's "Uncategorized"-equivalent category id, set by bootstrap.php from the
      * `default_category_id` option after this service is constructed (mirrors how
      * PressConfig's own option layer isn't available at construction time either). Null
@@ -813,15 +821,54 @@ final class CategoryService
      */
     public function categoriesForPost(int $postId): array
     {
+        if (!array_key_exists($postId, $this->forPostCache)) {
+            $this->primeForPosts([$postId]);
+        }
+
+        return $this->forPostCache[$postId] ?? [];
+    }
+
+    /**
+     * Loads the categories of every post on a listing page in one query, so the
+     * template's per-post categoriesForPost() calls cost nothing.
+     *
+     * @param array<int, int> $postIds
+     */
+    public function primeForPosts(array $postIds): void
+    {
+        $ids = array_values(array_diff(
+            array_unique(array_filter(array_map('intval', $postIds))),
+            array_keys($this->forPostCache),
+        ));
+
+        if ($ids === []) {
+            return;
+        }
+
+        // One named placeholder per id: real prepared statements reject a repeated name.
+        $params = [];
+        $placeholders = [];
+
+        foreach ($ids as $index => $id) {
+            $params['post' . $index] = $id;
+            $placeholders[] = ':post' . $index;
+            $this->forPostCache[$id] = [];
+        }
+
         $rows = $this->database->fetchAll(
-            'SELECT c.* FROM ' . $this->table() . ' c
+            'SELECT c.*, pc.post_id AS assigned_post_id FROM ' . $this->table() . ' c
                 INNER JOIN ' . $this->postCategoriesTable() . ' pc ON pc.category_id = c.id
-             WHERE pc.post_id = :post_id AND c.trashed_at IS NULL
+             WHERE pc.post_id IN (' . implode(', ', $placeholders) . ') AND c.trashed_at IS NULL
              ORDER BY c.name ASC',
-            ['post_id' => $postId],
+            $params,
         );
 
-        return array_map($this->hydrate(...), $rows);
+        foreach ($rows as $row) {
+            $category = $this->hydrate($row);
+            $this->forPostCache[(int) $row['assigned_post_id']][] = $category;
+            // Category links resolve ancestors through findById(), which this row already answers.
+            $this->byIdCache[$category->id] ??= $category;
+        }
     }
 
     /**
@@ -883,6 +930,7 @@ final class CategoryService
         });
 
         $this->postCountCache = null;
+        $this->forPostCache = [];
     }
 
     /**
@@ -917,6 +965,7 @@ final class CategoryService
 
         if ($added > 0) {
             $this->postCountCache = null;
+            $this->forPostCache = [];
         }
 
         return $added;
@@ -981,6 +1030,7 @@ final class CategoryService
         $this->byIdCache = [];
         $this->treeCache = null;
         $this->postCountCache = null;
+        $this->forPostCache = [];
     }
 
     /**

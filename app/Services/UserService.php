@@ -42,6 +42,14 @@ final class UserService
      */
     private array $findByIdCache = [];
 
+    /**
+     * authorSlugMap()'s result. It reads every user, and a listing asks for an
+     * author link on every post.
+     *
+     * @var array<int, string>|null
+     */
+    private ?array $authorSlugCache = null;
+
     public function __construct(
         private readonly Database $database,
         private readonly string $tablePrefix,
@@ -61,6 +69,48 @@ final class UserService
         );
 
         return $this->findByIdCache[$id] = ($row === null ? null : $this->hydrate($row));
+    }
+
+    /**
+     * Fills findById()'s cache for every author on a listing page in one query.
+     *
+     * @param array<int, int> $ids
+     */
+    public function primeFindById(array $ids): void
+    {
+        $ids = array_values(array_diff(
+            array_unique(array_filter(array_map('intval', $ids))),
+            array_keys($this->findByIdCache),
+        ));
+
+        if ($ids === []) {
+            return;
+        }
+
+        // One named placeholder per id: real prepared statements reject a repeated name.
+        $params = [];
+        $placeholders = [];
+
+        foreach ($ids as $index => $id) {
+            $params['id' . $index] = $id;
+            $placeholders[] = ':id' . $index;
+            $this->findByIdCache[$id] = null;
+        }
+
+        foreach ($this->database->fetchAll('SELECT * FROM ' . $this->table() . ' WHERE id IN (' . implode(', ', $placeholders) . ')', $params) as $row) {
+            $user = $this->hydrate($row);
+            $this->findByIdCache[$user->id] = $user;
+        }
+    }
+
+    /**
+     * Called by every write to a user row. The slug map goes too, since a
+     * changed display name or a trashed user can change other authors' slugs.
+     */
+    private function forget(int $id): void
+    {
+        unset($this->findByIdCache[$id]);
+        $this->authorSlugCache = null;
     }
 
     /**
@@ -165,6 +215,14 @@ final class UserService
      * @return array<int, string> userId => author slug
      */
     private function authorSlugMap(): array
+    {
+        return $this->authorSlugCache ??= $this->buildAuthorSlugMap();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function buildAuthorSlugMap(): array
     {
         $users = $this->listAll();
         usort($users, static fn (User $left, User $right): int => $left->id <=> $right->id);
@@ -362,6 +420,7 @@ final class UserService
                 'registration_source' => in_array($registrationSource, ['admin', 'signup', 'import'], true) ? $registrationSource : 'admin',
             ],
         );
+        $this->authorSlugCache = null;
 
         if ($publishable === null) {
             $this->database->execute(
@@ -406,7 +465,7 @@ final class UserService
             ],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
         $user = $this->findById($id);
 
         if ($user === null) {
@@ -426,7 +485,7 @@ final class UserService
             ['hash' => password_hash($newPassword, PASSWORD_DEFAULT), 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
     }
 
     /**
@@ -441,7 +500,7 @@ final class UserService
             ['preferred_editor' => $format?->value, 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
     }
 
     /**
@@ -456,7 +515,7 @@ final class UserService
             ['theme_preference' => $preference->value, 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
     }
 
     public function updateSidebarMode(int $id, SidebarMode $mode): void
@@ -466,7 +525,7 @@ final class UserService
             ['sidebar_mode' => $mode->value, 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
     }
 
     /**
@@ -512,7 +571,7 @@ final class UserService
             ['editor_layout_preferences' => json_encode($decoded), 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
     }
 
     /**
@@ -554,7 +613,7 @@ final class UserService
             ['list_view_preferences' => json_encode($decoded), 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
     }
 
     /**
@@ -582,7 +641,7 @@ final class UserService
             ['folder_tree_state' => json_encode(array_values(array_unique(array_map('intval', $collapsedFolderIds)))), 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
     }
 
     /**
@@ -628,7 +687,7 @@ final class UserService
             ['pinned_media_folders' => json_encode($pinnedIds), 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
 
         return $pinnedIds;
     }
@@ -672,7 +731,7 @@ final class UserService
             ['recent_emoji' => json_encode($updated), 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
 
         return $updated;
     }
@@ -730,7 +789,7 @@ final class UserService
             ['recent_searches' => $searches === [] ? null : json_encode($searches, JSON_UNESCAPED_UNICODE), 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
 
         return $searches;
     }
@@ -739,7 +798,7 @@ final class UserService
     {
         $deleted = $this->database->execute('DELETE FROM ' . $this->table() . ' WHERE id = :id', ['id' => $id]) > 0;
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
 
         if ($deleted) {
             $this->hooks?->doAction('user_deleted', $id);
@@ -762,7 +821,7 @@ final class UserService
             ['trashed_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'), 'id' => $id],
         ) > 0;
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
 
         if ($trashed) {
             $this->hooks?->doAction('user_deleted', $id);
@@ -778,7 +837,7 @@ final class UserService
             ['id' => $id],
         ) > 0;
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
 
         if ($restored) {
             $this->hooks?->doAction('user_saved', $this->findById($id));
@@ -895,7 +954,7 @@ final class UserService
             ['avatar_media_id' => $mediaId, 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
         $this->hooks?->doAction('user_saved', $this->findById($id));
     }
 
@@ -943,7 +1002,7 @@ final class UserService
             ['last_active_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'), 'id' => $id],
         );
 
-        unset($this->findByIdCache[$id]);
+        $this->forget($id);
     }
 
     /**

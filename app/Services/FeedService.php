@@ -82,6 +82,7 @@ final class FeedService
         $limit = $this->itemLimit();
         $fullContent = $this->config->option('feed_full_content', '1') !== '0';
         $posts = $this->posts->paginatePublished(1, $limit)['posts'];
+        $this->primeItems($posts);
 
         return array_map(
             fn (Post $post): array => $this->buildItem($post, $fullContent),
@@ -123,6 +124,7 @@ final class FeedService
         $limit = $this->itemLimit();
         $fullContent = $this->config->option('feed_full_content', '1') !== '0';
         $posts = $this->posts->paginateByCategory($category->id, 1, $limit)['posts'];
+        $this->primeItems($posts);
 
         return array_map(
             fn (Post $post): array => $this->buildItem($post, $fullContent),
@@ -155,6 +157,7 @@ final class FeedService
         $limit = $this->itemLimit();
         $fullContent = $this->config->option('feed_full_content', '1') !== '0';
         $posts = $this->posts->paginateByTag($tag->id, 1, $limit)['posts'];
+        $this->primeItems($posts);
 
         return array_map(
             fn (Post $post): array => $this->buildItem($post, $fullContent),
@@ -187,6 +190,7 @@ final class FeedService
         $limit = $this->itemLimit();
         $fullContent = $this->config->option('feed_full_content', '1') !== '0';
         $posts = $this->posts->paginateByAuthor($author->id, 1, $limit)['posts'];
+        $this->primeItems($posts);
 
         return array_map(
             fn (Post $post): array => $this->buildItem($post, $fullContent),
@@ -300,6 +304,24 @@ final class FeedService
             fn (array $entry): array => $this->buildCommentItem($entry['comment']),
             $pagination['comments'],
         );
+    }
+
+    /**
+     * Each item lists its categories, tags and featured image; loading them for
+     * the whole feed at once keeps a feed's query count from growing with its length.
+     *
+     * @param array<int, Post> $posts
+     */
+    private function primeItems(array $posts): void
+    {
+        $ids = array_map(static fn (Post $post): int => $post->id, $posts);
+        $this->categories->primeForPosts($ids);
+        $this->tags->primeForPosts($ids);
+        $this->users->primeFindById(array_map(static fn (Post $post): int => $post->authorId, $posts));
+
+        $imageIds = array_values(array_filter(array_map(static fn (Post $post): ?int => $post->featuredImageId, $posts)));
+        $this->media->primeFind($imageIds);
+        $this->thumbnails->primeForMedia($imageIds);
     }
 
     /**

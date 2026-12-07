@@ -295,12 +295,37 @@ final class ThumbnailService
      */
     public function url(array $media, string $size): ?string
     {
-        $row = $this->database->fetchOne(
-            'SELECT file_path FROM ' . $this->table() . ' WHERE media_id = :media_id AND size_name = :size_name',
-            ['media_id' => (int) $media['id'], 'size_name' => $size],
-        );
+        // Read from thumbnailsFor()'s memoized rows: a featured image asks for several sizes (src, srcset, lightbox).
+        foreach ($this->thumbnailsFor((int) $media['id']) as $row) {
+            if ($row['size_name'] === $size) {
+                return rtrim($this->uploadsUrl, '/') . '/' . $row['file_path'];
+            }
+        }
 
-        return $row === null ? null : rtrim($this->uploadsUrl, '/') . '/' . $row['file_path'];
+        return null;
+    }
+
+    /**
+     * Loads the thumbnail rows for every image on a listing page in one query.
+     *
+     * @param array<int, int> $mediaIds
+     */
+    public function primeForMedia(array $mediaIds): void
+    {
+        $ids = array_values(array_diff(
+            array_unique(array_filter(array_map('intval', $mediaIds))),
+            array_keys($this->thumbnailsForCache),
+        ));
+
+        if ($ids === []) {
+            return;
+        }
+
+        $rows = $this->thumbnailsForMany($ids);
+
+        foreach ($ids as $id) {
+            $this->thumbnailsForCache[$id] = $rows[$id] ?? [];
+        }
     }
 
     /**
@@ -842,6 +867,7 @@ final class ThumbnailService
             }
 
             $this->database->execute('DELETE FROM ' . $this->table() . ' WHERE id = :id', ['id' => (int) $orphan['id']]);
+            unset($this->thumbnailsForCache[(int) $orphan['media_id']]);
         }
 
         return count($orphans);

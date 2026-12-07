@@ -16,6 +16,7 @@
 /** @var \LumoraPress\Models\User $currentUser */
 
 use LumoraPress\Controllers\Admin\PluginsController;
+use LumoraPress\Core\Plugin\PluginDependencies;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Models\UpdateStatus;
 use LumoraPress\Services\PluginUninstaller;
@@ -343,6 +344,8 @@ if ($confirmDelete !== []): ?>
 <?php endif;
 
 $pluginList = $kernel->pluginRegistry->discover();
+$pluginDependencies = new PluginDependencies($kernel->pluginRegistry);
+$activeSlugs = array_values(array_map(static fn ($p): string => $p->slug, array_filter($pluginList, static fn ($p): bool => $p->isActive)));
 $listView = $kernel->users->getListViewMode($currentUser->id, 'plugins', 'list');
 
 // LP-166: each plugin's own bootstrap registers its functional/settings
@@ -500,7 +503,7 @@ $pluginUpdatesLastCheckedAt = (int) $kernel->config->option('update_last_checked
     <div class="lp-alert lp-alert--success">
         <?= $bulkActivatedCount ?> plugin<?= $bulkActivatedCount === 1 ? '' : 's' ?> activated.
         <?php if ($bulkActivateSkippedCount > 0): ?>
-            <?= $bulkActivateSkippedCount ?> skipped (already active, or requires a newer PHP version).
+            <?= $bulkActivateSkippedCount ?> skipped (already active, requires a newer PHP version or another plugin, or caused an error).
         <?php endif; ?>
     </div>
 <?php endif; ?>
@@ -511,7 +514,7 @@ $pluginUpdatesLastCheckedAt = (int) $kernel->config->option('update_last_checked
     <div class="lp-alert lp-alert--success">
         <?= $bulkDeactivatedCount ?> plugin<?= $bulkDeactivatedCount === 1 ? '' : 's' ?> deactivated.
         <?php if ($bulkDeactivateSkippedCount > 0): ?>
-            <?= $bulkDeactivateSkippedCount ?> skipped (already inactive).
+            <?= $bulkDeactivateSkippedCount ?> skipped (already inactive, or another active plugin depends on it).
         <?php endif; ?>
     </div>
 <?php endif; ?>
@@ -933,7 +936,7 @@ $pluginUpdatesLastCheckedAt = (int) $kernel->config->option('update_last_checked
                             <?php if ($info->requiresPhp !== ''): ?><dt>Requires PHP</dt><dd><?= esc_html($info->requiresPhp) ?>+</dd><?php endif; ?>
                             <?php if ($info->requiresPlugins !== []): ?>
                                 <dt>Dependencies</dt>
-                                <dd><?= esc_html(implode(', ', $info->requiresPlugins)) ?></dd>
+                                <dd><?= esc_html($pluginDependencies->labels($info->requiresPlugins, $activeSlugs)) ?></dd>
                             <?php endif; ?>
                             <dt>Folder</dt>
                             <dd><code><?= esc_html($info->relativePath) ?></code></dd>

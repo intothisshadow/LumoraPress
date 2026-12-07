@@ -1031,7 +1031,7 @@ $kernel = new Kernel(
 // line.
 ActiveKernel::set($kernel);
 
-$site = new SiteController($theme, $posts, $pages, $categories, $tags, $comments, $auth, $config, $feeds, $search, $media, $mediaStats, $cache, $redirects, $akismet, $users, $commentModeration, $commentNotifications, $permalinks, $securityLog);
+$site = new SiteController($theme, $posts, $pages, $categories, $tags, $comments, $auth, $config, $feeds, $search, $media, $mediaStats, $cache, $redirects, $akismet, $users, $commentModeration, $commentNotifications, $permalinks, $securityLog, $thumbnails);
 
 // Thread subscriptions and in-app notifications. Hooked here rather than
 // inside SiteController so moderator approvals from the admin, which only

@@ -476,6 +476,31 @@ final class MediaService
     }
 
     /**
+     * Fills find()'s cache for every featured image on a listing page in one query.
+     *
+     * @param array<int, int> $ids
+     */
+    public function primeFind(array $ids): void
+    {
+        $ids = array_values(array_diff(
+            array_unique(array_filter(array_map('intval', $ids))),
+            array_keys($this->findCache),
+        ));
+
+        if ($ids === []) {
+            return;
+        }
+
+        foreach ($ids as $id) {
+            $this->findCache[$id] = null;
+        }
+
+        foreach ($this->findMany($ids) as $row) {
+            $this->findCache[(int) $row['id']] = $row;
+        }
+    }
+
+    /**
      * Reverse lookup from a file's relative path back to its Media row — used to mask an
      * already-rendered `content/uploads/...` URL found in free-text HTML back to a
      * `/media/{id}/view` link. $relativePath must already be stripped of the uploads URL

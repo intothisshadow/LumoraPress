@@ -34,6 +34,7 @@ use LumoraPress\Models\CommentStatus;
 use LumoraPress\Models\Page;
 use LumoraPress\Models\Post;
 use LumoraPress\Models\SearchCriteria;
+use LumoraPress\Models\SearchResult;
 use LumoraPress\Models\User;
 use LumoraPress\Services\AkismetClient;
 use LumoraPress\Services\CategoryService;
@@ -49,6 +50,7 @@ use LumoraPress\Services\PostService;
 use LumoraPress\Services\RedirectService;
 use LumoraPress\Services\SearchService;
 use LumoraPress\Services\TagService;
+use LumoraPress\Services\ThumbnailService;
 use LumoraPress\Services\UserService;
 
 /**
@@ -87,6 +89,7 @@ final class SiteController
         private readonly CommentNotificationService $commentNotifications,
         private readonly PermalinkService $permalinks,
         private readonly ?SecurityLog $securityLog = null,
+        private readonly ?ThumbnailService $thumbnails = null,
     ) {
     }
 
@@ -207,17 +210,52 @@ final class SiteController
 
     /**
      * Batched comment counts for a page of listing posts — one query for
-     * the whole page rather than one per post (see comments_link()).
+     * the whole page rather than one per post (see comments_link()). Also
+     * loads the page's categories, tags and featured images in one query
+     * each, which the template otherwise fetches post by post.
      *
      * @param array<int, Post> $posts
      * @return array<int, int>
      */
     private function commentCountsFor(array $posts): array
     {
-        return $this->comments->countsForPosts(array_map(
-            static fn (Post $post): int => $post->id,
-            $posts,
-        ));
+        $ids = array_map(static fn (Post $post): int => $post->id, $posts);
+        $this->categories->primeForPosts($ids);
+        $this->tags->primeForPosts($ids);
+        $this->users->primeFindById(array_map(static fn (Post $post): int => $post->authorId, $posts));
+
+        $imageIds = array_values(array_filter(array_map(static fn (Post $post): ?int => $post->featuredImageId, $posts)));
+        $this->media->primeFind($imageIds);
+        $this->thumbnails?->primeForMedia($imageIds);
+
+        return $this->comments->countsForPosts($ids);
+    }
+
+    /**
+     * The search template shows each post result's tags and each result's
+     * featured image; this loads them for the whole page of results at once.
+     *
+     * @param array<int, SearchResult> $results
+     */
+    private function primeSearchResults(array $results): void
+    {
+        $postIds = [];
+        $imageIds = [];
+
+        foreach ($results as $result) {
+            if ($result->type === 'post') {
+                $postIds[] = $result->id;
+            }
+
+            if ($result->featuredImageId !== null) {
+                $imageIds[] = $result->featuredImageId;
+            }
+        }
+
+        $this->categories->primeForPosts($postIds);
+        $this->tags->primeForPosts($postIds);
+        $this->media->primeFind($imageIds);
+        $this->thumbnails?->primeForMedia($imageIds);
     }
 
     /**
@@ -1097,6 +1135,7 @@ final class SiteController
         }
 
         $this->markCacheableForGuests(['search'], 'search');
+        $this->primeSearchResults($results['results']);
         $this->theme->render('search.php', [
             'page_title' => 'Search',
             'query' => $results['query'],

@@ -189,6 +189,8 @@ These ship with Lumora Press and are managed on the **Plugins** screen. Each has
 
 Deleting a plugin removes its files and keeps its data. On the confirmation screen you can also choose to erase that data, which can't be undone; where there is something worth keeping, the screen tells you how to back it up first. Deactivating or updating a plugin never removes data, and content such as posts and Media Library files always stays.
 
+Some plugins need another plugin to work; their Details list it under Dependencies. Such a plugin can be activated only once the plugins it needs are installed and active, and a plugin that an active plugin depends on can't be deactivated until that plugin is deactivated first. Selecting both and using a bulk action handles the order for you.
+
 ### Building themes and plugins
 
 - Building a theme: [`docs/THEME-DEVELOPMENT.md`](docs/THEME-DEVELOPMENT.md)

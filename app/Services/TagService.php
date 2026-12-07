@@ -60,6 +60,13 @@ final class TagService
      */
     private ?array $postCountCache = null;
 
+    /**
+     * tagsForPost() results keyed by post id, mirroring CategoryService::$forPostCache.
+     *
+     * @var array<int, array<int, Tag>>
+     */
+    private array $forPostCache = [];
+
     public function __construct(
         private readonly Database $database,
         private readonly string $tablePrefix,
@@ -661,15 +668,35 @@ final class TagService
      */
     public function tagsForPost(int $postId): array
     {
-        $rows = $this->database->fetchAll(
-            'SELECT t.* FROM ' . $this->table() . ' t
-                INNER JOIN ' . $this->postTagsTable() . ' pt ON pt.tag_id = t.id
-             WHERE pt.post_id = :post_id AND t.trashed_at IS NULL
-             ORDER BY t.name ASC',
-            ['post_id' => $postId],
-        );
+        if (!array_key_exists($postId, $this->forPostCache)) {
+            $this->primeForPosts([$postId]);
+        }
 
-        return array_map($this->hydrate(...), $rows);
+        return $this->forPostCache[$postId] ?? [];
+    }
+
+    /**
+     * Loads the tags of every post on a listing page in one query, so the
+     * template's per-post tagsForPost() calls cost nothing.
+     *
+     * @param array<int, int> $postIds
+     */
+    public function primeForPosts(array $postIds): void
+    {
+        $ids = array_values(array_diff(
+            array_unique(array_filter(array_map('intval', $postIds))),
+            array_keys($this->forPostCache),
+        ));
+
+        if ($ids === []) {
+            return;
+        }
+
+        $byPost = $this->tagsForPosts($ids);
+
+        foreach ($ids as $id) {
+            $this->forPostCache[$id] = $byPost[$id] ?? [];
+        }
     }
 
     /**
@@ -740,6 +767,7 @@ final class TagService
         });
 
         $this->postCountCache = null;
+        $this->forPostCache = [];
     }
 
     /**
@@ -896,6 +924,7 @@ final class TagService
     {
         $this->byIdCache = [];
         $this->postCountCache = null;
+        $this->forPostCache = [];
     }
 
     /**

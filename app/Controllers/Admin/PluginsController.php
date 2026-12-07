@@ -19,6 +19,8 @@ namespace LumoraPress\Controllers\Admin;
 
 use LumoraPress\Core\PluginManager;
 use LumoraPress\Core\PressConfig;
+use LumoraPress\Core\Plugin\PluginDependencies;
+use LumoraPress\Core\Plugin\PluginInfo;
 use LumoraPress\Core\Plugin\PluginRegistry;
 use LumoraPress\Core\Recovery\ExtensionType;
 use LumoraPress\Core\Recovery\FatalErrorReporter;
@@ -52,6 +54,8 @@ use Throwable;
  */
 final class PluginsController
 {
+    private readonly PluginDependencies $dependencies;
+
     public function __construct(
         private readonly PluginRegistry $plugins,
         private readonly PluginInstaller $pluginInstaller,
@@ -61,6 +65,7 @@ final class PluginsController
         private readonly ?RecoveryStore $recovery = null,
         private readonly ?PluginUninstaller $uninstaller = null,
     ) {
+        $this->dependencies = new PluginDependencies($plugins);
     }
 
     /**
@@ -88,6 +93,12 @@ final class PluginsController
         $active = $this->readActivePlugins();
 
         if (!in_array($slug, $active, true)) {
+            $unmet = $this->unmetMessage($target, $active);
+
+            if ($unmet !== null) {
+                return AdminActionResult::error($unmet);
+            }
+
             $failure = $this->testLoad($slug);
 
             if ($failure !== null) {
@@ -113,7 +124,20 @@ final class PluginsController
             return $this->invalidRequest();
         }
 
-        $active = array_values(array_filter($this->readActivePlugins(), static fn (string $s): bool => $s !== $slug));
+        $active = $this->readActivePlugins();
+        $dependents = $this->dependencies->dependents($slug, $active);
+
+        if (in_array($slug, $active, true) && $dependents !== []) {
+            return AdminActionResult::error(sprintf(
+                '"%s" was not deactivated because %s %s on it. Deactivate %s first.',
+                $this->plugins->infoFor($slug)->name ?? $slug,
+                $this->dependencies->labels($dependents, $active),
+                count($dependents) === 1 ? 'depends' : 'depend',
+                count($dependents) === 1 ? 'that plugin' : 'those plugins',
+            ));
+        }
+
+        $active = array_values(array_filter($active, static fn (string $s): bool => $s !== $slug));
         $this->writeActivePlugins($active);
         $this->recovery?->clear(ExtensionType::Plugin, $slug);
 
@@ -273,6 +297,12 @@ final class PluginsController
             $active = $this->readActivePlugins();
 
             if (!in_array($installed->slug, $active, true)) {
+                $unmet = $this->unmetMessage($installed, $active);
+
+                if ($unmet !== null) {
+                    return AdminActionResult::error('The plugin was installed. ' . $unmet);
+                }
+
                 $failure = $this->testLoad($installed->slug);
 
                 if ($failure !== null) {
@@ -446,6 +476,31 @@ final class PluginsController
     }
 
     /**
+     * @param array<int, string> $active
+     */
+    private function unmetMessage(PluginInfo $plugin, array $active): ?string
+    {
+        $unmet = $this->dependencies->unmet($plugin, $active);
+
+        if ($unmet === []) {
+            return null;
+        }
+
+        $anyMissing = array_filter($unmet, fn (string $slug): bool => $this->plugins->infoFor($slug) === null) !== [];
+
+        return sprintf(
+            '"%s" was not activated because it needs %s. %s %s first.',
+            $plugin->name,
+            $this->dependencies->labels($unmet, $active),
+            $anyMissing ? 'Install and activate' : 'Activate',
+            count($unmet) === 1 ? 'that plugin' : 'those plugins',
+        );
+    }
+
+    /**
+     * Repeats passes over the selection so a plugin and the plugin it requires
+     * can be activated together, whatever order they were ticked in.
+     *
      * @param array<int, string> $slugs
      */
     private function bulkActivate(array $slugs): AdminActionResult
@@ -453,52 +508,68 @@ final class PluginsController
         $active = $this->readActivePlugins();
         $activatedCount = 0;
         $skippedCount = 0;
+        $waiting = $slugs;
 
-        foreach ($slugs as $slug) {
-            $target = $this->plugins->infoFor($slug);
+        do {
+            $progress = false;
 
-            if ($target === null || $target->isDisabled || in_array($slug, $active, true)) {
-                $skippedCount++;
+            foreach ($waiting as $index => $slug) {
+                $target = $this->plugins->infoFor($slug);
 
-                continue;
+                if ($target !== null && !$target->isDisabled && !in_array($slug, $active, true) && $this->dependencies->unmet($target, $active) !== []) {
+                    continue;
+                }
+
+                unset($waiting[$index]);
+                $progress = true;
+
+                if ($target === null || $target->isDisabled || in_array($slug, $active, true) || $this->testLoad($slug) !== null) {
+                    $skippedCount++;
+
+                    continue;
+                }
+
+                // Saved one at a time, so a later plugin that ends the request can't undo these.
+                $active[] = $slug;
+                $this->writeActivePlugins($active);
+                $activatedCount++;
             }
+        } while ($progress && $waiting !== []);
 
-            if ($this->testLoad($slug) !== null) {
-                $skippedCount++;
-
-                continue;
-            }
-
-            // Saved one at a time, so a later plugin that ends the request can't undo these.
-            $active[] = $slug;
-            $this->writeActivePlugins($active);
-            $activatedCount++;
-        }
+        $skippedCount += count($waiting);
 
         return AdminActionResult::redirect(admin_url('plugins') . '?bulk_activated=' . $activatedCount . '&bulk_activate_skipped=' . $skippedCount);
     }
 
     /**
+     * A plugin is deactivated only if every active plugin that depends on it is
+     * being deactivated in the same action.
+     *
      * @param array<int, string> $slugs
      */
     private function bulkDeactivate(array $slugs): AdminActionResult
     {
         $active = $this->readActivePlugins();
-        $deactivatedCount = 0;
-        $skippedCount = 0;
+        $selected = array_values(array_intersect($slugs, $active));
+        $skippedCount = count($slugs) - count($selected);
 
-        foreach ($slugs as $slug) {
-            if (!in_array($slug, $active, true)) {
-                $skippedCount++;
+        do {
+            $kept = array_values(array_filter(
+                $selected,
+                fn (string $slug): bool => array_diff($this->dependencies->dependents($slug, $active), $selected) === [],
+            ));
+            $changed = count($kept) !== count($selected);
+            $selected = $kept;
+        } while ($changed);
 
-                continue;
-            }
+        $skippedCount += count(array_intersect($slugs, $active)) - count($selected);
+        $deactivatedCount = count($selected);
 
-            $active = array_values(array_filter($active, static fn (string $s): bool => $s !== $slug));
+        foreach ($selected as $slug) {
             $this->recovery?->clear(ExtensionType::Plugin, $slug);
-            $deactivatedCount++;
         }
 
+        $active = array_values(array_diff($active, $selected));
         $this->writeActivePlugins($active);
 
         return AdminActionResult::redirect(admin_url('plugins') . '?bulk_deactivated=' . $deactivatedCount . '&bulk_deactivate_skipped=' . $skippedCount);
