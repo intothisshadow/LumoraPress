@@ -4,7 +4,7 @@ Lumora Press is a lightweight, self-hosted PHP blogging platform inspired by the
 
 > Sit down. Write. Publish.
 
-**Current release**: 1.4.0
+**Current release**: 1.5.0
 
 ## Who is Lumora Press for?
 

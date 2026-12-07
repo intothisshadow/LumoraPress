@@ -2,7 +2,11 @@
 
 All notable changes to Lumora Press are documented in this file.
 
-## [Unreleased]
+## [1.5.0] — 2026-12-07
+
+### Bundled versions
+
+- Bundled components with new versions in this release: Contact Forms 0.3.1, Font Awesome 0.2.1, Lumora Gallery Shortcodes 0.6.1, Visitor Stats 0.3.2, and WordPress Importer 1.2.1. Each can be updated on its own from the Plugins screen when a release carries its package.
 
 ### Added
 

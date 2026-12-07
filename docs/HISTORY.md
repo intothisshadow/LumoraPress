@@ -21818,3 +21818,16 @@ Found by reading the code while comparing the GeoIP import with Lumora Fiction's
 - [x] After a successful import the two CSV files in `storage/geoip/` are deleted; a failed or unfinished import keeps what it needs to continue, and files the administrator placed elsewhere on the server are never touched
 - [x] Documented: the plugin's `README.md` (it currently says the uploaded files are saved to `storage/geoip/`) and `docs/CHANGELOG.md`; the plugin's version is bumped at Release
 - [x] Tests: an empty result leaves the old data in use, a good import replaces it and removes the CSV files, a failed batch keeps them, and a source file outside `storage/geoip/` survives
+
+## 1.5.0 (2026-12-07)
+
+## LP-251. Name Backup Downloads After Lumora Press, With Date and Time
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+Backups downloaded from Maintenance &rsaquo; Updates arrive under their on-disk names (`files-{version}-{Ymd-His}.zip` and `db-{version}-{Ymd-His}.sql.gz` or `.sql`), which don't say which application they came from once they sit in a downloads folder.
+
+- [x] Downloaded backup file names start with `LumoraPress` and include the backup's date and time, keeping files and database downloads distinguishable and the correct extension.
+- [x] Use the date and time the backup was made, not the time of the download.
+- [x] Existing backups keep working: listing, download, restore, delete, and pruning, whether the new name is applied only on download or also on disk. Decided: renamed on download only; names on disk are unchanged.
+- [x] Tests for the new names, including both database extensions, and for existing backups.
