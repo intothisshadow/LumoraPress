@@ -21831,3 +21831,31 @@ Backups downloaded from Maintenance &rsaquo; Updates arrive under their on-disk 
 - [x] Use the date and time the backup was made, not the time of the download.
 - [x] Existing backups keep working: listing, download, restore, delete, and pruning, whether the new name is applied only on download or also on disk. Decided: renamed on download only; names on disk are unchanged.
 - [x] Tests for the new names, including both database extensions, and for existing backups.
+
+## LPS-001. Contact Forms: open redirect through the Referer
+
+**Status:** [x] Implemented — 2026-12-07
+
+Found by the first Psalm taint run (LPD-006). When a form has no redirect URL of its own, `ContactFormSubmissionHandler::safeRedirectTarget()` sends the visitor back to the Referer if it "starts with" `home_url('')`. `SiteUrl` strips the trailing slash, so for a site at `https://example.com` a Referer of `https://example.com.attacker.tld/` or `https://example.com@attacker.tld/` passed. A page on such a host could post to any form (the CSRF check fails, which still redirects) and the site would bounce the visitor back to the attacker's page. Unauthenticated, public.
+
+Fix: `ContactFormSubmissionHandler::isOnSite()` requires the site URL to be followed by `/`, `?`, `#` or nothing. Regression test: `Unit/Plugins/ContactForms/ContactFormRedirectTargetTest.php`. Contact Forms needs a patch version bump at the next Release.
+
+## LPS-002. Unvalidated table prefix in the WordPress Importer and Lumora Gallery Shortcodes
+
+**Status:** [x] Implemented — 2026-12-07
+
+Found by the first Psalm taint run (LPD-006). The WordPress Importer's "Table prefix" field (or the `$table_prefix` read from a `wp-config.php`) and the Lumora Gallery Shortcodes connection's "Table prefix" were concatenated into every table name with no character check, unlike core's installer, which already allowed only `[A-Za-z0-9_]`. Only administrators can set either, and the queries run against a database whose credentials the administrator supplies, so this was not a privilege escalation, but it was SQL built from unchecked input, and the Gallery prefix is used on public pages.
+
+Fix: new `Core\Database\TablePrefix` (`isValid()`, `assertValid()`), used by the installer, `WordPressSource` (rejects a bad prefix in its constructor) and the Gallery plugin (rejected on save with an inline error; `GalleryQueryService` and `GallerySettingsService` refuse to query with one, so a bad stored prefix renders nothing rather than failing the page). The pattern ends in `\z`, not `$`, which would also have accepted a trailing newline. Regression tests: `Unit/Core/Database/TablePrefixTest.php`, `Unit/Plugins/WordPressImporter/WordPressSourceTablePrefixTest.php`, `GalleryQueryServiceTest::testAStoredPrefixThatIsNotAPlainIdentifierIsNeverQueried`. WordPress Importer and Lumora Gallery Shortcodes need patch version bumps at the next Release.
+
+## LPS-003. Plugin and theme slugs can contain path segments
+
+**Status:** [x] Implemented — 2026-12-07
+
+Found while triaging the first Psalm taint run (LPD-006). `PluginRegistry::infoFor()` and `ThemeRegistry::infoFor()` accept any slug for which `is_dir("{path}/{slug}")` is true, so a slug such as `../themes/lumora-classic` resolves outside `content/plugins/`. `PluginsController::activatePlugin()` treats a non-null `infoFor()` as "installed", and `PluginManager::load()` then `require`s `{plugins}/{slug}/{slug}.php`; theme preview (`?lp_preview_theme=`) builds template paths from its slug the same way. Every route is limited to administrators (`activate_plugins` / `manage_themes`), who can already upload arbitrary plugin code, so this is defence in depth, not an escalation.
+
+- [x] Reject any slug that is not a single directory name (`basename($slug) === $slug`, no leading dot) in both registries' `infoFor()`, and in `PluginManager::load()`/`PluginUninstaller` before building a path.
+- [x] Regression tests for `../`-style slugs on activate, delete, uninstall and theme preview.
+- [x] Annotate the slug check for Psalm (`@psalm-taint-escape include`, `file`) so `ThemeRenderer`'s and `PluginManager`'s baselined `TaintedInclude` entries can leave the baseline.
+
+Fix: new `Core\Filesystem\DirectoryName` (`isValid()`, `assertValid()`): not empty, no leading dot, no `/`, `\` or NUL byte, and nothing stricter, since a hand-uploaded plugin or theme folder may use any other name. Used by both registries' `infoFor()` and `documentContent()` (an invalid slug counts as not installed), `PluginManager` (counts as missing), `ThemeRenderer::hasTheme()`/`setActiveTheme()` (throws, and `ThemeBoot` falls back to Lumora Classic), `PluginInstaller`/`ThemeInstaller` `delete()` and `update()`, and `PluginUninstaller` (which already had a stricter regex). Activation, deletion and theme preview all go through `infoFor()` first. The regression test, `Unit/Core/ExtensionSlugTraversalTest.php`, fails on all five cases against the old code; the two delete cases there really did remove a folder next to `content/plugins`/`content/themes`. Plus `Unit/Core/Filesystem/DirectoryNameTest.php`. Psalm: `TaintedInclude` dropped from 14 to 3 (two false positives left: admin view paths limited to menu keys, and the update token's 32-hex check), the baseline from 1105 to 1062 entries. Checked on the dev install: Plugins and Themes screens render, `?confirm_delete=../themes` and `?lp_preview_theme=../plugins` are ignored.
