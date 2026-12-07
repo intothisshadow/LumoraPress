@@ -69,7 +69,7 @@ final class RewriteCheck
     }
 
     /**
-     * @return self::PROBE_*
+     * @return 'working'|'failed'|'unknown' One of the PROBE_* constants.
      */
     public function probe(string $siteUrl): string
     {
@@ -128,9 +128,15 @@ final class RewriteCheck
         // through the error handler rather than an @ operator.
         set_error_handler(static fn (): bool => true);
 
+        // file_get_contents() only assigns this when the request reaches a response.
+        $http_response_header = [];
+
         try {
             $body = file_get_contents($url, false, $context, 0, 1);
-            $headers = $http_response_header ?? [];
+            // $http_response_header is deprecated from PHP 8.5; prefer its replacement where it exists.
+            $headers = function_exists('http_get_last_response_headers')
+                ? (http_get_last_response_headers() ?? [])
+                : $http_response_header;
         } finally {
             restore_error_handler();
         }

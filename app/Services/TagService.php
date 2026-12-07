@@ -758,12 +758,21 @@ final class TagService
             return [];
         }
 
+        // One named placeholder per id: real prepared statements reject a repeated name.
+        $params = [];
+        $placeholders = [];
+
+        foreach ($ids as $index => $id) {
+            $params['post' . $index] = $id;
+            $placeholders[] = ':post' . $index;
+        }
+
         $rows = $this->database->fetchAll(
             'SELECT t.*, pt.post_id AS assigned_post_id FROM ' . $this->table() . ' t
                 INNER JOIN ' . $this->postTagsTable() . ' pt ON pt.tag_id = t.id
-             WHERE pt.post_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') AND t.trashed_at IS NULL
+             WHERE pt.post_id IN (' . implode(', ', $placeholders) . ') AND t.trashed_at IS NULL
              ORDER BY t.name ASC',
-            $ids,
+            $params,
         );
 
         $byPost = [];

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace LumoraPress\Plugins\ContactForms;
 
+use LumoraPress\Core\Errors\QuietCall;
 use LumoraPress\Core\PressConfig;
 
 /**
@@ -128,7 +129,8 @@ final class TurnstileClient
             ],
         ]);
 
-        $body = @file_get_contents($url, false, $context);
+        // An unreachable verification server is an ordinary failure, reported by the null return.
+        $body = QuietCall::run(static fn (): string|false => file_get_contents($url, false, $context));
 
         return $body !== false ? $body : null;
     }

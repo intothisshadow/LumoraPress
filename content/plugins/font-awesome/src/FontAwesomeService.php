@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace LumoraPress\Plugins\FontAwesome;
 
 use LumoraPress\Core\ActiveConfig;
+use LumoraPress\Core\Errors\QuietCall;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Core\Theme\ActiveTheme;
 use RuntimeException;
@@ -256,7 +257,7 @@ final class FontAwesomeService
      */
     private function loadIconIndex(): array
     {
-        $sourceMTime = is_file(self::ICON_DATA_PATH) ? (int) @filemtime(self::ICON_DATA_PATH) : 0;
+        $sourceMTime = is_file(self::ICON_DATA_PATH) ? (int) filemtime(self::ICON_DATA_PATH) : 0;
         $cachePath = $this->iconCachePath();
 
         if ($cachePath !== null) {
@@ -325,24 +326,26 @@ final class FontAwesomeService
      */
     private function writeIconCache(string $path, int $sourceMTime, array $icons): void
     {
-        $dir = dirname($path);
-
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0755, true);
-        }
-
         $encoded = json_encode(['sourceMTime' => $sourceMTime, 'icons' => $icons]);
 
         if ($encoded === false) {
             return;
         }
 
+        $dir = dirname($path);
         // Write-then-rename so a concurrent reader never sees a half-written file — rename() is atomic.
         $tmpPath = $path . '.tmp-' . uniqid('', true);
 
-        if (@file_put_contents($tmpPath, $encoded) !== false) {
-            @rename($tmpPath, $path);
-        }
+        // The cache is optional: on read-only storage the index is simply rebuilt on the next request.
+        QuietCall::run(static function () use ($dir, $tmpPath, $path, $encoded): void {
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+
+            if (file_put_contents($tmpPath, $encoded) !== false) {
+                rename($tmpPath, $path);
+            }
+        });
     }
 
     /**

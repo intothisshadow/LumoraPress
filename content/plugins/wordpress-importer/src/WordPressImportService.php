@@ -19,6 +19,7 @@ namespace LumoraPress\Plugins\WordPressImporter;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use LumoraPress\Core\Errors\QuietCall;
 use LumoraPress\Core\Http\BasePath;
 use LumoraPress\Core\Menus\MenuManager;
 use LumoraPress\Core\PressConfig;
@@ -693,7 +694,7 @@ final class WordPressImportService
     private function countSourceWidgetSlugs(): int
     {
         $sidebarsWidgetsRaw = $this->source->option('sidebars_widgets');
-        $sidebarsWidgets = $sidebarsWidgetsRaw !== null ? @unserialize($sidebarsWidgetsRaw, ['allowed_classes' => false]) : null;
+        $sidebarsWidgets = $sidebarsWidgetsRaw !== null ? self::unserializeWordPress($sidebarsWidgetsRaw) : null;
 
         if (!is_array($sidebarsWidgets)) {
             return 0;
@@ -1276,7 +1277,7 @@ final class WordPressImportService
             return;
         }
 
-        $plugins = @unserialize($raw, ['allowed_classes' => false]);
+        $plugins = self::unserializeWordPress($raw);
 
         if (!is_array($plugins)) {
             return;
@@ -2871,7 +2872,7 @@ final class WordPressImportService
                 }
 
                 $label = $wpItem['post_title'] !== '' ? $wpItem['post_title'] : $resolved['label'];
-                $classes = @unserialize($meta['_menu_item_classes'] ?? '', ['allowed_classes' => false]);
+                $classes = self::unserializeWordPress($meta['_menu_item_classes'] ?? '');
                 $parentExternalId = ($meta['_menu_item_menu_item_parent'] ?? '0') !== '0' ? $meta['_menu_item_menu_item_parent'] : null;
 
                 $items[] = new ImportedMenuItem(
@@ -2969,7 +2970,7 @@ final class WordPressImportService
         $this->registry->record($batchId, self::SOURCE, 'widgets_snap', 0, null, (string) $this->config->option('widgets_config', '{}'));
 
         $sidebarsWidgetsRaw = $this->source->option('sidebars_widgets');
-        $sidebarsWidgets = $sidebarsWidgetsRaw !== null ? @unserialize($sidebarsWidgetsRaw, ['allowed_classes' => false]) : null;
+        $sidebarsWidgets = $sidebarsWidgetsRaw !== null ? self::unserializeWordPress($sidebarsWidgetsRaw) : null;
 
         if (!is_array($sidebarsWidgets)) {
             return;
@@ -3012,7 +3013,7 @@ final class WordPressImportService
                 }
 
                 $decoded = isset($widgetOptions['widget_' . $wpType])
-                    ? @unserialize($widgetOptions['widget_' . $wpType], ['allowed_classes' => false])
+                    ? self::unserializeWordPress($widgetOptions['widget_' . $wpType])
                     : null;
                 $settingsRaw = is_array($decoded) ? ($decoded[$instanceKey] ?? null) : null;
 
@@ -3196,5 +3197,14 @@ final class WordPressImportService
         } catch (\Exception) {
             return null;
         }
+    }
+
+    /**
+     * WordPress stores options and meta as PHP-serialized strings, and real databases carry
+     * values truncated or edited by hand; those decode to false with a notice, and are skipped.
+     */
+    private static function unserializeWordPress(string $serialized): mixed
+    {
+        return QuietCall::run(static fn (): mixed => unserialize($serialized, ['allowed_classes' => false]));
     }
 }

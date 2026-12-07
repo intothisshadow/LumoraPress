@@ -497,9 +497,12 @@ final class ViewStatsService
         // operation, so a low shared-host memory_limit is bumped for its
         // duration rather than risking exhaustion mid-sort, the same
         // reasoning importGeoCsvBatch()'s set_time_limit(0) already
-        // applies to this class of operation. Best-effort: some hosts
-        // disable ini_set() for memory_limit entirely.
-        @ini_set('memory_limit', '512M');
+        // applies to this class of operation. Best-effort: a host that
+        // fixes memory_limit makes ini_set() return false, and one that
+        // disables ini_set() entirely would otherwise make this call fatal.
+        if (function_exists('ini_set')) {
+            ini_set('memory_limit', '512M');
+        }
 
         $contents = file_get_contents($buildingPath);
 

@@ -20,6 +20,7 @@ namespace LumoraPress\Plugins\WordPressImporter;
 use DateTimeImmutable;
 use LumoraPress\Core\Database\Database;
 use LumoraPress\Core\Database\TablePrefix;
+use LumoraPress\Core\Errors\QuietCall;
 use LumoraPress\Models\UserRole;
 use Throwable;
 
@@ -185,7 +186,8 @@ final class WordPressSource implements WordPressSourceInterface
             return UserRole::Subscriber;
         }
 
-        $capabilities = @unserialize((string) $row['meta_value'], ['allowed_classes' => false]);
+        $metaValue = (string) $row['meta_value'];
+        $capabilities = QuietCall::run(static fn (): mixed => unserialize($metaValue, ['allowed_classes' => false]));
 
         if (!is_array($capabilities)) {
             return UserRole::Subscriber;
