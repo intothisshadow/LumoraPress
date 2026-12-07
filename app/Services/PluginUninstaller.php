@@ -19,6 +19,7 @@ namespace LumoraPress\Services;
 
 use Closure;
 use LumoraPress\Core\Database\Database;
+use LumoraPress\Core\Filesystem\DirectoryName;
 use LumoraPress\Core\Plugin\UninstallContext;
 use LumoraPress\Core\PressConfig;
 use RuntimeException;
@@ -127,6 +128,6 @@ final class PluginUninstaller
 
     private function file(string $slug): string
     {
-        return rtrim($this->pluginsPath, '/') . '/' . $slug . '/' . self::FILE;
+        return rtrim($this->pluginsPath, '/') . '/' . DirectoryName::assertValid($slug) . '/' . self::FILE;
     }
 }

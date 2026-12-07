@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace LumoraPress\Core\Theme;
 
+use LumoraPress\Core\Filesystem\DirectoryName;
+
 /**
  * Discovers installed themes under content/themes, one directory per theme,
  * and parses each style.css header plus preview images and README/CHANGELOG
@@ -76,7 +78,12 @@ final class ThemeRegistry
      */
     public function infoFor(string $slug): ?ThemeInfo
     {
-        $dir = rtrim($this->themesPath, '/') . '/' . $slug;
+        // Callers treat a non-null result as "installed", so a slug reaching outside content/themes must not get one.
+        if (!DirectoryName::isValid($slug)) {
+            return null;
+        }
+
+        $dir = rtrim($this->themesPath, '/') . '/' . DirectoryName::assertValid($slug);
 
         if (!is_dir($dir)) {
             return null;
@@ -94,7 +101,11 @@ final class ThemeRegistry
      */
     public function documentContent(string $slug, string $filename): ?string
     {
-        $path = rtrim($this->themesPath, '/') . '/' . $slug . '/' . $filename;
+        if (!DirectoryName::isValid($slug) || !DirectoryName::isValid($filename)) {
+            return null;
+        }
+
+        $path = rtrim($this->themesPath, '/') . '/' . DirectoryName::assertValid($slug) . '/' . DirectoryName::assertValid($filename);
 
         if (!is_file($path)) {
             return null;

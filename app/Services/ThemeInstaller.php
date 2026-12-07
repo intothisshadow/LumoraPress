@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace LumoraPress\Services;
 
+use LumoraPress\Core\Filesystem\DirectoryName;
 use LumoraPress\Core\Theme\ThemeCompatibility;
 use LumoraPress\Core\Theme\ThemeInfo;
 use LumoraPress\Core\Theme\ThemeRegistry;
@@ -54,9 +55,13 @@ final class ThemeInstaller
      */
     public function delete(string $slug): void
     {
-        $destination = rtrim($this->themesPath, '/') . '/' . $slug;
+        if (!DirectoryName::isValid($slug)) {
+            throw new RuntimeException('That theme could not be found.');
+        }
 
-        if ($slug === '' || !is_dir($destination)) {
+        $destination = rtrim($this->themesPath, '/') . '/' . DirectoryName::assertValid($slug);
+
+        if (!is_dir($destination)) {
             throw new RuntimeException('That theme could not be found.');
         }
 
@@ -101,9 +106,13 @@ final class ThemeInstaller
      */
     public function update(string $zipPath, string $slug): ThemeInfo
     {
-        $destination = rtrim($this->themesPath, '/') . '/' . $slug;
+        if (!DirectoryName::isValid($slug)) {
+            throw new RuntimeException('That theme could not be found.');
+        }
 
-        if ($slug === '' || !is_dir($destination)) {
+        $destination = rtrim($this->themesPath, '/') . '/' . DirectoryName::assertValid($slug);
+
+        if (!is_dir($destination)) {
             throw new RuntimeException('That theme could not be found.');
         }
 

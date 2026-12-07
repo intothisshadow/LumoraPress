@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace LumoraPress\Core\Plugin;
 
+use LumoraPress\Core\Filesystem\DirectoryName;
+
 /**
  * Discovers installed plugins under content/plugins and parses their
  * metadata for the Plugin Browser. Deliberately separate from
@@ -73,7 +75,12 @@ final class PluginRegistry
      */
     public function infoFor(string $slug): ?PluginInfo
     {
-        $dir = rtrim($this->pluginsPath, '/') . '/' . $slug;
+        // Callers treat a non-null result as "installed", so a slug reaching outside content/plugins must not get one.
+        if (!DirectoryName::isValid($slug)) {
+            return null;
+        }
+
+        $dir = rtrim($this->pluginsPath, '/') . '/' . DirectoryName::assertValid($slug);
 
         if (!is_dir($dir)) {
             return null;
@@ -91,7 +98,11 @@ final class PluginRegistry
      */
     public function documentContent(string $slug, string $filename): ?string
     {
-        $path = rtrim($this->pluginsPath, '/') . '/' . $slug . '/' . $filename;
+        if (!DirectoryName::isValid($slug) || !DirectoryName::isValid($filename)) {
+            return null;
+        }
+
+        $path = rtrim($this->pluginsPath, '/') . '/' . DirectoryName::assertValid($slug) . '/' . DirectoryName::assertValid($filename);
 
         if (!is_file($path)) {
             return null;

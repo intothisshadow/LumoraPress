@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace LumoraPress\Services;
 
+use LumoraPress\Core\Filesystem\DirectoryName;
 use LumoraPress\Core\Plugin\PluginInfo;
 use LumoraPress\Core\Plugin\PluginRegistry;
 use RuntimeException;
@@ -53,9 +54,13 @@ final class PluginInstaller
      */
     public function delete(string $slug): void
     {
-        $destination = rtrim($this->pluginsPath, '/') . '/' . $slug;
+        if (!DirectoryName::isValid($slug)) {
+            throw new RuntimeException('That plugin could not be found.');
+        }
 
-        if ($slug === '' || !is_dir($destination)) {
+        $destination = rtrim($this->pluginsPath, '/') . '/' . DirectoryName::assertValid($slug);
+
+        if (!is_dir($destination)) {
             throw new RuntimeException('That plugin could not be found.');
         }
 
@@ -230,9 +235,13 @@ final class PluginInstaller
      */
     public function update(string $zipPath, string $slug): PluginInfo
     {
-        $destination = rtrim($this->pluginsPath, '/') . '/' . $slug;
+        if (!DirectoryName::isValid($slug)) {
+            throw new RuntimeException('That plugin could not be found.');
+        }
 
-        if ($slug === '' || !is_dir($destination)) {
+        $destination = rtrim($this->pluginsPath, '/') . '/' . DirectoryName::assertValid($slug);
+
+        if (!is_dir($destination)) {
             throw new RuntimeException('That plugin could not be found.');
         }
 

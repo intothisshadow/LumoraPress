@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace LumoraPress\Core;
 
+use LumoraPress\Core\Filesystem\DirectoryName;
 use LumoraPress\Core\Hooks\HookManager;
 use Throwable;
 
@@ -86,7 +87,7 @@ final class PluginManager
 
     public function isMissing(string $plugin): bool
     {
-        return !is_file($this->mainFile($plugin));
+        return !DirectoryName::isValid($plugin) || !is_file($this->mainFile($plugin));
     }
 
     /**
@@ -107,6 +108,8 @@ final class PluginManager
 
     private function mainFile(string $plugin): string
     {
+        $plugin = DirectoryName::assertValid($plugin);
+
         return rtrim($this->pluginsPath, '/') . '/' . $plugin . '/' . $plugin . '.php';
     }
 

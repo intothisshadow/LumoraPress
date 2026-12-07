@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace LumoraPress\Core\Theme;
 
+use LumoraPress\Core\Filesystem\DirectoryName;
 use RuntimeException;
 
 /**
@@ -36,12 +37,16 @@ final class ThemeRenderer
 
     public function hasTheme(string $theme): bool
     {
-        return $theme !== '' && is_file(rtrim($this->themesPath, '/') . '/' . $theme . '/style.css');
+        return DirectoryName::isValid($theme) && is_file(rtrim($this->themesPath, '/') . '/' . DirectoryName::assertValid($theme) . '/style.css');
     }
 
+    /**
+     * @throws \InvalidArgumentException for a slug that isn't a single directory name;
+     *                                   ThemeBoot then falls back to the default theme
+     */
     public function setActiveTheme(string $theme): void
     {
-        $this->activeTheme = $theme;
+        $this->activeTheme = DirectoryName::assertValid($theme);
         $this->functionsLoaded = false;
     }
 
