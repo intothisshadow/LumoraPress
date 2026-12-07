@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace LumoraPress\Plugins\LumoraGalleryShortcodes;
 
 use LumoraPress\Core\Database\Database;
+use LumoraPress\Core\Database\TablePrefix;
 use Throwable;
 
 /**
@@ -379,13 +380,15 @@ final class GalleryQueryService
         return [$placeholders, $params];
     }
 
+    // Validated here rather than in the constructor so a bad stored prefix is caught by each
+    // public method's Throwable guard and the shortcode renders empty instead of failing the page.
     private function albumsTable(): string
     {
-        return $this->tablePrefix . 'albums';
+        return TablePrefix::assertValid($this->tablePrefix) . 'albums';
     }
 
     private function imagesTable(): string
     {
-        return $this->tablePrefix . 'images';
+        return TablePrefix::assertValid($this->tablePrefix) . 'images';
     }
 }

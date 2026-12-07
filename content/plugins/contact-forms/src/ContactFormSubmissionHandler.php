@@ -280,7 +280,7 @@ final class ContactFormSubmissionHandler
             return $formRedirectUrl;
         }
 
-        if ($referer !== null && str_starts_with($referer, home_url(''))) {
+        if ($referer !== null && self::isOnSite($referer, home_url(''))) {
             return $referer;
         }
 
@@ -297,6 +297,26 @@ final class ContactFormSubmissionHandler
     {
         header('Location: ' . $this->appendQuery($target, 'contact_form_error=' . $formId . ':' . $reason));
         exit;
+    }
+
+    /**
+     * A bare prefix match would accept https://example.com.attacker.tld/ for a
+     * site at https://example.com, so the site URL must end where a path,
+     * query or fragment begins.
+     */
+    public static function isOnSite(string $url, string $siteUrl): bool
+    {
+        if ($url === $siteUrl) {
+            return true;
+        }
+
+        foreach (['/', '?', '#'] as $boundary) {
+            if (str_starts_with($url, $siteUrl . $boundary)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function appendQuery(string $url, string $query): string

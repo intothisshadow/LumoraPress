@@ -19,6 +19,7 @@ namespace LumoraPress\Plugins\WordPressImporter;
 
 use DateTimeImmutable;
 use LumoraPress\Core\Database\Database;
+use LumoraPress\Core\Database\TablePrefix;
 use LumoraPress\Models\UserRole;
 use Throwable;
 
@@ -79,10 +80,17 @@ final class WordPressSource implements WordPressSourceInterface
         'wp_page_for_privacy_policy',
     ];
 
+    private readonly string $tablePrefix;
+
+    /**
+     * @throws \InvalidArgumentException when $tablePrefix is not a plain identifier
+     */
     public function __construct(
         private readonly Database $source,
-        private readonly string $tablePrefix,
+        string $tablePrefix,
     ) {
+        // The prefix is typed in on the import screen or read from wp-config.php, and goes into every table name.
+        $this->tablePrefix = TablePrefix::assertValid($tablePrefix);
     }
 
     public static function connect(

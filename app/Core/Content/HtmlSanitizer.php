@@ -95,6 +95,9 @@ final class HtmlSanitizer
     ) {
     }
 
+    /**
+     * @psalm-taint-escape html
+     */
     public function clean(string $html): string
     {
         if (trim($html) === '') {

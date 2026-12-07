@@ -72,7 +72,7 @@ final class SchemaSnapshot
         } catch (Throwable) {
             // The prefix held no table before this ran, so everything under it is ours to remove.
             foreach ($this->prefixedTables() as $table) {
-                $pdo->exec('DROP TABLE IF EXISTS `' . $table . '`');
+                $pdo->exec('DROP TABLE IF EXISTS ' . Database::quoteIdentifier($table));
             }
 
             return false;
@@ -124,7 +124,7 @@ final class SchemaSnapshot
                 continue;
             }
 
-            $row = $this->database->fetchOne('SHOW CREATE TABLE `' . $table . '`');
+            $row = $this->database->fetchOne('SHOW CREATE TABLE ' . Database::quoteIdentifier($table));
             $ddl = (string) array_values($row ?? [])[1];
             $statements[] = self::normalizeCreateTable($ddl, $this->tablePrefix);
 
@@ -186,7 +186,7 @@ final class SchemaSnapshot
 
     private function insertStatement(string $table): ?string
     {
-        $rows = $this->database->fetchAll('SELECT * FROM `' . $table . '` ORDER BY 1');
+        $rows = $this->database->fetchAll('SELECT * FROM ' . Database::quoteIdentifier($table) . ' ORDER BY 1');
 
         if ($rows === []) {
             return null;

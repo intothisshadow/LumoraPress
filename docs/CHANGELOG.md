@@ -8,6 +8,11 @@ All notable changes to Lumora Press are documented in this file.
 
 - Backups downloaded from Maintenance &rsaquo; Updates are now named `LumoraPress-files-…` and `LumoraPress-db-…`, followed by the version and the date and time the backup was made.
 
+### Security
+
+- Contact Forms: a form with no redirect URL of its own sent visitors back to the page they came from whenever that address merely began with the site's address, so `https://example.com.attacker.tld/` counted as part of `https://example.com`. A site posting to your form could use this to bounce visitors to a page of its choosing. Only your own site's pages are accepted now.
+- The WordPress Importer and Lumora Gallery Shortcodes now accept a database table prefix only if it contains nothing but letters, numbers and underscores, as the installer already required. Before, the prefix went into every query unchecked. Lumora Gallery Shortcodes shows an error when you save a connection with any other prefix, and its shortcodes show nothing rather than querying with one.
+
 ## [1.4.0] — 2026-12-04
 
 ### Bundled versions

@@ -119,6 +119,8 @@ final class Database
 
     /**
      * @param array<string, mixed> $params
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params result
      */
     public function query(string $sql, array $params = []): PDOStatement
     {
@@ -131,6 +133,8 @@ final class Database
     /**
      * @param array<string, mixed> $params
      * @return array<int, array<string, mixed>>
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params rows
      */
     public function fetchAll(string $sql, array $params = []): array
     {
@@ -140,6 +144,8 @@ final class Database
     /**
      * @param array<string, mixed> $params
      * @return array<string, mixed>|null
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params result
      */
     public function fetchOne(string $sql, array $params = []): ?array
     {
@@ -152,6 +158,8 @@ final class Database
 
     /**
      * @param array<string, mixed> $params
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params value
      */
     public function fetchColumn(string $sql, array $params = []): mixed
     {
@@ -164,6 +172,8 @@ final class Database
 
     /**
      * @param array<string, mixed> $params
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params none
      */
     public function execute(string $sql, array $params = []): int
     {
@@ -172,12 +182,25 @@ final class Database
 
     /**
      * @param array<string, mixed> $params
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params none
      */
     public function insertGetId(string $sql, array $params = []): string
     {
         $this->query($sql, $params);
 
         return $this->pdo->lastInsertId();
+    }
+
+    /**
+     * Quotes a table or column name for MySQL/MariaDB, for names that cannot be
+     * bound as parameters (for example ones read back from information_schema).
+     *
+     * @psalm-taint-escape sql
+     */
+    public static function quoteIdentifier(string $name): string
+    {
+        return '`' . str_replace('`', '``', $name) . '`';
     }
 
     public function transaction(callable $callback): mixed

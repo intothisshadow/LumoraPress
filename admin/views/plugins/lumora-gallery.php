@@ -15,6 +15,7 @@
 /** @var \LumoraPress\Core\Kernel $kernel */
 /** @var \LumoraPress\Models\User $currentUser */
 
+use LumoraPress\Core\Database\TablePrefix;
 use LumoraPress\Core\Filesystem\SiblingDirectoryScanner;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Plugins\LumoraGalleryShortcodes\GalleryConfigParser;
@@ -78,6 +79,10 @@ if ($form === 'lumora_gallery_shortcodes_connection' && Csrf::verify('lumora_gal
 
     if ($label === '') {
         $error = 'Give this connection a label before saving.';
+        $showForm = true;
+        $formValues = [...$formValues, ...$submitted];
+    } elseif (!TablePrefix::isValid($submitted['table_prefix'])) {
+        $error = 'The table prefix may only contain letters, numbers, and underscores.';
         $showForm = true;
         $formValues = [...$formValues, ...$submitted];
     } else {

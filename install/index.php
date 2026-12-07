@@ -20,6 +20,7 @@ use LumoraPress\Core\Database\Database;
 use LumoraPress\Core\Database\DatabaseConnectionException;
 use LumoraPress\Core\Database\Migrator;
 use LumoraPress\Core\Database\SchemaSnapshot;
+use LumoraPress\Core\Database\TablePrefix;
 use LumoraPress\Core\Errors\ErrorHandler;
 use LumoraPress\Core\Http\SiteUrl;
 use LumoraPress\Core\InstallerCleanup;
@@ -117,7 +118,7 @@ if ($method === 'POST' && ($_POST['step'] ?? '') === '1') {
 
         if ($dbHost === '' || $dbName === '' || $dbUser === '') {
             $errors[] = 'Please fill in all required database fields.';
-        } elseif (!preg_match('/^[A-Za-z0-9_]+$/', $tablePrefix)) {
+        } elseif (!TablePrefix::isValid($tablePrefix)) {
             $errors[] = 'Table prefix may only contain letters, numbers, and underscores.';
         } else {
             try {
@@ -181,6 +182,8 @@ if ($method === 'POST' && ($_POST['step'] ?? '') === '2') {
         } else {
             try {
                 $dbConfig = $_SESSION['install_db'];
+                // Checked again on the way out of the session, since it goes into every table name.
+                $installPrefix = TablePrefix::assertValid((string) $dbConfig['table_prefix']);
 
                 $database = Database::connect(
                     $dbConfig['db_host'],
@@ -191,15 +194,15 @@ if ($method === 'POST' && ($_POST['step'] ?? '') === '2') {
                     $dbConfig['db_port'],
                 );
 
-                $migrator = new Migrator($database, __DIR__ . '/migrations', $dbConfig['table_prefix']);
+                $migrator = new Migrator($database, __DIR__ . '/migrations', $installPrefix);
 
                 // A clean database gets its tables from one generated file; anything newer than
                 // the snapshot (or a database that isn't clean) still goes through the migrations.
-                (new SchemaSnapshot($database, $dbConfig['table_prefix'], __DIR__ . '/schema-snapshot.sql', __DIR__ . '/migrations'))
+                (new SchemaSnapshot($database, $installPrefix,__DIR__ . '/schema-snapshot.sql', __DIR__ . '/migrations'))
                     ->applyIfClean($migrator);
                 $migrator->migrate();
 
-                $users = new UserService($database, $dbConfig['table_prefix']);
+                $users = new UserService($database, $installPrefix);
 
                 if ($users->usernameOrEmailExists($adminUsername, $adminEmail)) {
                     throw new RuntimeException('That username or email is already in use.');
@@ -214,7 +217,7 @@ if ($method === 'POST' && ($_POST['step'] ?? '') === '2') {
                     'db_user' => $dbConfig['db_user'],
                     'db_password' => $dbConfig['db_password'],
                     'db_charset' => $dbConfig['db_charset'],
-                    'table_prefix' => $dbConfig['table_prefix'],
+                    'table_prefix' => $installPrefix,
                     'secret_key' => bin2hex(random_bytes(32)),
                     'debug' => false,
                     'csp_enabled' => true,

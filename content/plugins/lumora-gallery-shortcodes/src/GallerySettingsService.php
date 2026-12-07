@@ -20,6 +20,7 @@ namespace LumoraPress\Plugins\LumoraGalleryShortcodes;
 use LumoraPress\Core\ActiveConfig;
 use LumoraPress\Core\Database\Database;
 use LumoraPress\Core\Database\DatabaseConnectionException;
+use LumoraPress\Core\Database\TablePrefix;
 use Throwable;
 
 /**
@@ -219,7 +220,7 @@ final class GallerySettingsService
         }
 
         try {
-            $database->fetchColumn('SELECT 1 FROM ' . $this->connection($slug)['table_prefix'] . 'albums LIMIT 1');
+            $database->fetchColumn('SELECT 1 FROM ' . TablePrefix::assertValid($this->connection($slug)['table_prefix']) . 'albums LIMIT 1');
 
             return true;
         } catch (Throwable) {
@@ -253,7 +254,7 @@ final class GallerySettingsService
 
         try {
             $value = $database->fetchColumn(
-                'SELECT value FROM ' . $settings['db_prefix'] . "config WHERE name = 'base_url'",
+                'SELECT value FROM ' . TablePrefix::assertValid($settings['db_prefix']) . "config WHERE name = 'base_url'",
             );
 
             return is_string($value) && $value !== '' ? rtrim($value, '/') : null;
