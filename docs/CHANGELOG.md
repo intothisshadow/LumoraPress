@@ -2,6 +2,12 @@
 
 All notable changes to Lumora Press are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Backups downloaded from Maintenance &rsaquo; Updates are now named `LumoraPress-files-…` and `LumoraPress-db-…`, followed by the version and the date and time the backup was made.
+
 ## [1.4.0] — 2026-12-04
 
 ### Bundled versions

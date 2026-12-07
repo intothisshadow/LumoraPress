@@ -18,6 +18,7 @@
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Models\ContentFormat;
 use LumoraPress\Models\UpdateStatus;
+use LumoraPress\Services\UpdateBackupService;
 
 if (!isset($kernel)) {
     http_response_code(403);
@@ -54,7 +55,7 @@ if (is_string($_GET['download_backup'] ?? null) && $_GET['download_backup'] !== 
         }
 
         header('Content-Type: application/octet-stream');
-        header('Content-Disposition: attachment; filename="' . basename($downloadPath) . '"');
+        header('Content-Disposition: attachment; filename="' . UpdateBackupService::downloadName($downloadPath) . '"');
         header('Content-Length: ' . (string) filesize($downloadPath));
         readfile($downloadPath);
         exit;

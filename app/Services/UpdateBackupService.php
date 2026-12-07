@@ -299,6 +299,16 @@ final class UpdateBackupService
     }
 
     /**
+     * The name a backup is downloaded under. The on-disk name, which already
+     * carries the version and creation time, is left alone because listing,
+     * pairing, pruning and restore all key on its prefix.
+     */
+    public static function downloadName(string $filename): string
+    {
+        return 'LumoraPress-' . basename($filename);
+    }
+
+    /**
      * Same filename-only safety as restoreFilesByFilename(), for the
      * database backup half of a pair.
      */
