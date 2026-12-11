@@ -600,11 +600,11 @@ $navMenusConfig = json_decode((string) $config->option('nav_menus', '{}'), true)
 $navMenusConfig = is_array($navMenusConfig) ? $navMenusConfig : [];
 
 foreach ($navMenusConfig as $menuId => $menuData) {
-    if (!is_array($menuData) || !is_string($menuId)) {
+    if (!is_array($menuData)) {
         continue;
     }
 
-    $menus->createMenu((string) ($menuData['name'] ?? ''), $menuId);
+    $menuId = $menus->createMenu((string) ($menuData['name'] ?? ''), (string) $menuId);
     $menus->setMenuItems($menuId, is_array($menuData['items'] ?? null) ? $menuData['items'] : []);
 }
 

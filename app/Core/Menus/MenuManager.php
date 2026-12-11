@@ -129,7 +129,7 @@ final class MenuManager
 
     public function createMenu(string $name, ?string $id = null): string
     {
-        $id ??= self::generateId();
+        $id = $id === null ? self::generateId() : self::menuId($id);
         $this->menus[$id] = ['name' => $name, 'items' => []];
 
         return $id;
@@ -278,7 +278,7 @@ final class MenuManager
             return;
         }
 
-        $this->locationAssignments[$location] = $menuId;
+        $this->locationAssignments[$location] = self::menuId($menuId);
     }
 
     public function menuIdForLocation(string $location): ?string
@@ -365,8 +365,18 @@ final class MenuManager
         ];
     }
 
+    /**
+     * PHP turns an all-digit array key into an integer, which breaks every place
+     * that expects a menu id to be a string. Older sites may have saved one.
+     */
+    private static function menuId(string $id): string
+    {
+        return ctype_digit($id) ? 'm' . $id : $id;
+    }
+
+    // The letter keeps a random id from ever being all digits.
     private static function generateId(): string
     {
-        return bin2hex(random_bytes(6));
+        return 'm' . bin2hex(random_bytes(6));
     }
 }

@@ -2,6 +2,12 @@
 
 All notable changes to Lumora Press are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- A newly created navigation menu could occasionally (about once in 280) disappear on the next page load, because its random ID happened to contain only digits. New IDs always start with a letter, and a menu saved with an all-digit ID is shown again, still assigned to its location, as long as the menus haven't been saved since.
+
 ## [1.5.0] — 2026-12-07
 
 ### Bundled versions
