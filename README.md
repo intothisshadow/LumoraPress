@@ -4,7 +4,7 @@ Lumora Press is a lightweight, self-hosted PHP blogging platform inspired by the
 
 > Sit down. Write. Publish.
 
-**Current release**: 1.5.0
+**Current release**: 1.6.0
 
 ## Who is Lumora Press for?
 
@@ -179,6 +179,7 @@ These ship with Lumora Press and are managed on the **Plugins** screen. Each has
 | Dummy Content | A developer utility that generates placeholder users, posts, pages, media, and comments, removable in one click. |
 | Emoji Picker | A fast, fully offline emoji picker for the editor toolbar. |
 | Font Awesome | Font Awesome icons for themes and plugins, from a CDN or self-hosted, with an `[icon]` shortcode. |
+| Crossposter | Send a published post to Tumblr from the post editor, only when you choose to. |
 | Link Directory | An organized directory of links to other sites, shown with a shortcode or a Links widget. |
 | Lumora Gallery Shortcodes | Embed albums and images from separately installed Lumora Gallery sites into posts and pages (optional). |
 | Lumora Shield | Extra hardening and spam prevention for comments, contact forms, sign-ups, and author archives. |

@@ -29,6 +29,7 @@ return [
     'content/plugins/wordpress-importer',
     'content/plugins/downloads',
     'content/plugins/contact-forms',
+    'content/plugins/crossposter',
     'content/plugins/lumora-shield',
     'content/plugins/visitor-stats',
     'content/plugins/lumora-gallery-shortcodes',

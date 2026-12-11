@@ -2990,9 +2990,14 @@ body.lp-admin-login {
     gap: 0.4rem;
     font-size: 0.85rem;
     color: var(--lp-admin-text);
+    /* A long file name has no spaces to break at, and would run out of the sidebar. */
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 .lp-featured-image-picker__chosen-thumb {
+    flex-shrink: 0;
     display: block;
     width: 32px;
     height: 32px;

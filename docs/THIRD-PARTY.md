@@ -132,6 +132,12 @@ Lumora Press deliberately vendors none of these locally. Each is loaded from jsD
 - **Homepage/Documentation URL:** https://developers.facebook.com/docs/instagram-platform/oembed
 - **Notes:** The `embed.js` script tag is loaded only when Settings &rsaquo; Embeds' Instagram toggle is on **and** the current page actually rendered an Instagram embed (`ScriptEmbeds::isUsed('instagram')`, same gating shape as Twitter/X and Bluesky above). Widens the Content-Security-Policy's `script-src`, `frame-src`, and `connect-src` for `www.instagram.com` — see `EmbedService::filterCsp()`.
 
+## Tumblr API (Crossposter plugin)
+
+- **Service:** `https://api.tumblr.com/v2` and `https://www.tumblr.com/oauth2/authorize`. No library or script is bundled.
+- **When it is contacted:** only while an administrator connects an account and when someone presses a crosspost button. Visitors' browsers never contact it.
+- **What is sent:** the application's consumer key and secret, the account's access tokens, and for each crosspost the post's title, content or excerpt, tags and address. Tumblr fetches the post's images from your site by their URLs.
+
 ## CSS frameworks
 
 None. The admin UI and every bundled theme (`content/themes/*/style.css`) are hand-written CSS with no third-party framework (Bootstrap, Tailwind, etc.) at any layer, per the project's "lightweight, understandable" goal.

@@ -487,6 +487,7 @@ $linkDirectoryActive = in_array('link-directory', $activePlugins, true);
 $emojiPickerActive = in_array('emoji-picker', $activePlugins, true);
 // Site Analytics adds a gated Analytics child to the core Settings menu.
 $siteAnalyticsActive = in_array('site-analytics', $activePlugins, true);
+$crosspostActive = in_array('crossposter', $activePlugins, true);
 
 $notifications = new NotificationService($kernel->database, (string) $kernel->config->get('table_prefix', 'lp_'), $kernel->hooks);
 
@@ -693,6 +694,7 @@ $menu = [
             'redirects' => ['label' => 'Redirects', 'icon' => '↪️', 'capability' => 'manage_options', 'group' => 'Content & URLs'],
             'search' => ['label' => 'Search', 'icon' => '🔍', 'capability' => 'manage_options', 'group' => 'Content & URLs'],
             'discussion' => ['label' => 'Discussion', 'icon' => '💬', 'capability' => 'manage_options', 'group' => 'Content & URLs'],
+            ...($crosspostActive ? ['crossposter' => ['label' => 'Crossposter', 'icon' => '📣', 'capability' => 'manage_options', 'group' => 'Content & URLs']] : []),
             'registration' => ['label' => 'Registration', 'icon' => '🪪', 'capability' => 'manage_options', 'group' => 'People & Privacy'],
             'privacy' => ['label' => 'Privacy', 'icon' => '🔏', 'capability' => 'manage_options', 'group' => 'People & Privacy'],
             'security' => ['label' => 'Security', 'icon' => '🔒', 'capability' => 'manage_options', 'group' => 'People & Privacy'],

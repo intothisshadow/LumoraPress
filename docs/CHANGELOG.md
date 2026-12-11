@@ -2,10 +2,20 @@
 
 All notable changes to Lumora Press are documented in this file.
 
-## [Unreleased]
+## [1.6.0] — 2026-12-11
+
+### Bundled versions
+
+- New bundled plugin in this release: Crossposter 0.1.0.
+
+### Added
+
+- **Crossposter plugin** (bundled, version 0.1.0): send a published post to Tumblr from the post editor, as the full post or an excerpt with a link back, published straight away, saved as a draft or added to the queue. A post already sent can be updated or, after a confirmation, posted again. Nothing is ever sent automatically. You register your own application with Tumblr and connect it under Settings &rsaquo; Crossposter; its keys are stored encrypted. You can give a crosspost its own extra tags, leave out the post's tags, and set default tags for every send.
+- Two hooks for plugins on the post editor: `post_editor_panels` to add a panel under the Excerpt field, `post_editor_forms` for the forms its controls belong to, and `post_editor_action` to handle them.
 
 ### Fixed
 
+- A long featured image file name no longer runs out of the post and page editor's sidebar.
 - A newly created navigation menu could occasionally (about once in 280) disappear on the next page load, because its random ID happened to contain only digits. New IDs always start with a letter, and a menu saved with an all-digit ID is shown again, still assigned to its location, as long as the menus haven't been saved since.
 
 ## [1.5.0] — 2026-12-07

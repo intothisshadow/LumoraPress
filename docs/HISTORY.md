@@ -21859,3 +21859,80 @@ Found while triaging the first Psalm taint run (LPD-006). `PluginRegistry::infoF
 - [x] Annotate the slug check for Psalm (`@psalm-taint-escape include`, `file`) so `ThemeRenderer`'s and `PluginManager`'s baselined `TaintedInclude` entries can leave the baseline.
 
 Fix: new `Core\Filesystem\DirectoryName` (`isValid()`, `assertValid()`): not empty, no leading dot, no `/`, `\` or NUL byte, and nothing stricter, since a hand-uploaded plugin or theme folder may use any other name. Used by both registries' `infoFor()` and `documentContent()` (an invalid slug counts as not installed), `PluginManager` (counts as missing), `ThemeRenderer::hasTheme()`/`setActiveTheme()` (throws, and `ThemeBoot` falls back to Lumora Classic), `PluginInstaller`/`ThemeInstaller` `delete()` and `update()`, and `PluginUninstaller` (which already had a stricter regex). Activation, deletion and theme preview all go through `infoFor()` first. The regression test, `Unit/Core/ExtensionSlugTraversalTest.php`, fails on all five cases against the old code; the two delete cases there really did remove a folder next to `content/plugins`/`content/themes`. Plus `Unit/Core/Filesystem/DirectoryNameTest.php`. Psalm: `TaintedInclude` dropped from 14 to 3 (two false positives left: admin view paths limited to menu keys, and the update token's 32-hex check), the baseline from 1105 to 1062 entries. Checked on the dev install: Plugins and Themes screens render, `?confirm_delete=../themes` and `?lp_preview_theme=../plugins` are ignored.
+
+## 1.6.0 (2026-12-11)
+
+## LP-252. All-Digit Menu IDs Lose the Menu
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+A menu ID was six random bytes in hex. When all twelve characters were digits (about 1 in 280), PHP turned the array key into an integer and `include/bootstrap.php` skipped the menu. Found through an intermittent `ContentExportServiceTest` failure on PHP 8.6.
+
+- [x] New menu and menu item IDs always start with a letter
+- [x] Menus already saved with an all-digit ID load again and keep their location
+- [x] Regression tests
+
+## LPP-043. Crosspost (Tumblr first)
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+**2026-12-11:** built as `content/plugins/crosspost/` (0.1.0) with the `post_editor_panels` / `post_editor_action` hooks and migration 0091. Tested with the Tumblr API stubbed; Confirmed working against real Tumblr from a live site the same day. From a `localhost` install, connecting works but sending returns a bare 400.
+
+## Goal
+
+A bundled, optional plugin that sends a published post to another service when the author asks for it. Tumblr is the first service; the plugin is built so X, Mastodon and others can be added later without reworking it. Strictly on demand: publishing, updating or scheduling a post never sends anything anywhere by itself.
+
+### Service Framework
+
+- [x] A common interface each service implements: connect and disconnect, its own settings, send, update where the service allows it, and what it supports (title, full HTML, images, tags, drafts, character limit)
+- [x] Services register through a filter, so a later one (bundled or from another plugin) needs no change to the core of Crosspost
+- [x] Shared code, not per service: permissions, CSRF, token storage, sent-record per post and service, duplicate warning, error logging
+- [x] Settings screen and post editor list whatever services are registered
+- [x] Short-post support in the shared content preparation (excerpt plus link, trimmed to the service's limit), for services like X and Mastodon
+- [x] Per-account details kept flexible (e.g. Mastodon needs a server address; Tumblr needs a blog choice)
+
+### Tumblr: Connection
+
+- [x] Settings screen to connect a Tumblr account using an app the site owner registers with Tumblr (no shared Lumora Press credentials)
+- [x] Choose which of the account's blogs receives crossposts
+- [x] Tokens stored securely and never shown again; Disconnect button
+- [x] Only users allowed to publish the post can crosspost it, with CSRF protection
+
+### Tumblr: Crossposting
+
+- [x] "Crosspost to Tumblr" action in the post editor, available for published, publicly visible posts only
+- [x] Choose full post or excerpt, with a link back to the original either way
+- [x] Title, content, images and tags carried over (Markdown and HTML posts both converted correctly)
+- [x] Choose to publish immediately or save as a Tumblr draft or queue entry
+- [x] Record the Tumblr link and date on the post and show them in the editor
+- [x] Crossposting an already-sent post warns first, then offers updating the existing Tumblr post or creating a new one
+- [x] Clear error message when Tumblr rejects the request or is unreachable; details logged, post left unaffected
+
+### Documentation & Tests
+
+- [x] Plugin README, including how to register the Tumblr app
+- [x] How to add a service, in `docs/DEVELOPER-APIS.md`
+- [x] Note in `docs/THIRD-PARTY.md` about the data sent to Tumblr
+- [x] Unit and integration tests with the Tumblr API stubbed, plus a fake second service to prove the framework is not Tumblr-shaped
+
+### Notes
+
+X, Mastodon and other services are out of scope for this ticket; each gets its own ticket when wanted. Before finalizing the interface, check what Mastodon and X would need from it (X's API access terms and pricing especially).
+
+Check Tumblr's current API documentation (authentication method, post format, rate limits) before designing the client. Also check whether the post editor already has a hook a plugin can use to add the action and show its status; if not, add one to core.
+
+## LPP-044. Crosspost: Custom Tumblr Tags
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+## Goal
+
+Let the author add tags to a Tumblr crosspost that are meant for Tumblr only, without adding them to the post on the site. Today the crosspost carries just the post's own tags.
+
+- [x] Tags field in the Tumblr part of the Crosspost panel, comma-separated
+- [x] Sent together with the post's own tags, without duplicates
+- [x] Option to leave the post's own tags out of a send
+- [x] The tags used are remembered per post and filled in again when updating or posting again
+- [x] Optional default tags on Settings › Crosspost, added to every send
+- [x] The field is offered only for services that support tags, so later services can reuse it
+- [x] Unit tests and plugin README

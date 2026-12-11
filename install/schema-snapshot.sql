@@ -1,6 +1,6 @@
 -- Lumora Press schema snapshot. Generated; do not edit by hand.
 -- Regenerate with "PHP Test Suite/generate-schema-snapshot.sh" whenever a migration is added.
--- Through: 0090_add_pinned_media_folders_to_users.sql
+-- Through: 0092_add_tags_to_crosspost_records.sql
 -- >>>
 CREATE TABLE `{prefix}bluesky_embeds` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
@@ -150,6 +150,21 @@ CREATE TABLE `{prefix}content_import_records` (
   PRIMARY KEY (`id`),
   KEY `idx_batch_id` (`batch_id`),
   KEY `idx_content_type_id` (`content_type`,`content_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+-- >>>
+CREATE TABLE `{prefix}crosspost_records` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `post_id` int(10) unsigned NOT NULL,
+  `service` varchar(40) NOT NULL,
+  `destination` varchar(190) NOT NULL,
+  `remote_id` varchar(190) NOT NULL,
+  `remote_url` varchar(255) NOT NULL,
+  `mode` varchar(20) NOT NULL,
+  `extra_tags` varchar(1000) NOT NULL DEFAULT '',
+  `include_post_tags` tinyint(1) NOT NULL DEFAULT 1,
+  `sent_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `{prefix}crosspost_records_post` (`post_id`,`service`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 -- >>>
 CREATE TABLE `{prefix}downloads` (

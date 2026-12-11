@@ -184,6 +184,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['form'] 
     exit;
 }
 
+// A plugin's own form on this screen: it checks permissions and CSRF itself and returns where to go next.
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && is_string($_POST['form'] ?? null)) {
+    $pluginRedirect = apply_filters('post_editor_action', null, $_POST['form'], $_POST, $currentUser, $kernel);
+
+    if (is_string($pluginRedirect)) {
+        header('Location: ' . $pluginRedirect);
+        exit;
+    }
+}
+
 require __DIR__ . '/../partials/editor-layout-save.php';
 
 $postService = $kernel->posts;
@@ -458,6 +468,10 @@ if ($savedLayout['order'] === []) {
                         generated excerpt if there's no Read More tag either.
                     </span>
                 </p>
+
+                <?php if ($post !== null): ?>
+                    <?php do_action('post_editor_panels', $post, $currentUser, $kernel); ?>
+                <?php endif; ?>
             </div>
 
             <aside
@@ -678,6 +692,8 @@ if ($savedLayout['order'] === []) {
 <?php endif; ?>
 
 <?php if ($post !== null): ?>
+    <?php do_action('post_editor_forms', $post, $currentUser, $kernel); ?>
+
     <?php
     $postRevisions = $kernel->revisions->listFor(RevisionableType::Post, $post->id);
     $compareRevisionId = isset($_GET['compare_revision']) ? (int) $_GET['compare_revision'] : null;
