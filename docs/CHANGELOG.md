@@ -5,7 +5,9 @@ All notable changes to Lumora Press are documented in this file.
 ## [Unreleased]
 
 ### Added
-
+- Page Cache, a new bundled plugin for hosts without LiteSpeed. It stores the pages shown to visitors as files and serves them before the database is touched, so a stored page still loads while MySQL is down or out of connections. Saving content purges the pages it affects, the Cache settings screen's Purge all clears everything, and signed-in users and returning commenters always get live pages.
+- A `lp_logged_in` cookie, set at sign-in and cleared at sign-out, that tells caches running before the session exists whether a visitor is signed in. It carries no identity and grants nothing.
+- The `plugin_activated` and `plugin_deactivated` actions, and the `cache_response_ready` action that hands a cacheable page to a cache plugin.
 - Single posts are now cached for guests, like the homepage, archives and pages. A post that carries no per-visitor form token is stored once and served to everyone, which takes most of the load off a busy shared host when crawlers or a popular link hit your posts. A "Single posts" switch on Settings › Performance › Cache turns it off. Posts are purged when the post, its comments, or anything shown on every page changes, and a post set to unpublish later is never kept past that time.
 - A `register_routes` action lets a plugin add its own public endpoints (see `docs/DEVELOPER-APIS.md`).
 

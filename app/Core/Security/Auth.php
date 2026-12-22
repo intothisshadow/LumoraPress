@@ -56,6 +56,7 @@ final class Auth
         $this->sessions->regenerate();
         Csrf::regenerate();
         $_SESSION[self::SESSION_KEY] = $user->id;
+        LoginMarker::set();
         $this->resolvedUser = $user;
         $this->resolved = true;
     }
@@ -63,6 +64,7 @@ final class Auth
     public function logout(): void
     {
         unset($_SESSION[self::SESSION_KEY]);
+        LoginMarker::clear();
         $this->sessions->regenerate();
         Csrf::regenerate();
         $this->resolvedUser = null;

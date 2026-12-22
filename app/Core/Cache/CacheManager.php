@@ -88,6 +88,22 @@ final class CacheManager
         $this->registerTags($tags);
     }
 
+    /**
+     * Seconds a shared cache may keep this response, as applyHeaders() will state it.
+     */
+    public function responseLifetime(): int
+    {
+        return $this->lifetime ?? max(0, (int) $this->config->option('cache_default_lifetime', '3600'));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function responseTags(): array
+    {
+        return array_values(array_unique($this->tags));
+    }
+
     public function disableCaching(): void
     {
         $this->disabled = true;

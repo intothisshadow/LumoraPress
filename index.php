@@ -26,6 +26,12 @@ if (!is_file($root . '/config/config.php')) {
     exit;
 }
 
+// A page cache plugin writes this file to answer a request from a stored copy before the
+// database is touched, so cached pages keep loading while MySQL is down or out of connections.
+if (is_file($root . '/storage/cache/early-serve.php')) {
+    require $root . '/storage/cache/early-serve.php';
+}
+
 /** @var \LumoraPress\Core\Kernel $kernel */
 $kernel = require $root . '/include/bootstrap.php';
 
@@ -110,6 +116,10 @@ if ($kernel->maintenance->shouldBlock($requestUri)) {
     }
 
     if ($kernel->cache->applyHeaders((string) $output)) {
+        if ($kernel->cache->isCacheable() && http_response_code() === 200) {
+            do_action('cache_response_ready', (string) $output, $kernel->cache->responseTags(), $kernel->cache->responseLifetime());
+        }
+
         echo $output;
     }
 }

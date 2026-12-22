@@ -632,7 +632,18 @@ final class PluginsController
      */
     private function writeActivePlugins(array $slugs): void
     {
+        $before = $this->readActivePlugins();
+
         $this->config->setOption('active_plugins', json_encode(array_values($slugs)));
+
+        // A plugin being activated isn't loaded yet, so only deactivation reaches its own listener.
+        foreach (array_diff($before, $slugs) as $slug) {
+            do_action('plugin_deactivated', $slug);
+        }
+
+        foreach (array_diff($slugs, $before) as $slug) {
+            do_action('plugin_activated', $slug);
+        }
     }
 
     /**

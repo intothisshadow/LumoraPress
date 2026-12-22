@@ -37,6 +37,7 @@ return [
     'content/plugins/lumora-sweep',
     'content/plugins/link-directory',
     'content/plugins/site-analytics',
+    'content/plugins/page-cache',
     'index.php',
     'version.php',
     '.htaccess',
