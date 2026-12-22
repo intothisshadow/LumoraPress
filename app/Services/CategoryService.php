@@ -53,6 +53,16 @@ final class CategoryService
     private array $byIdCache = [];
 
     /**
+     * How many distinct ids findById() has had to query for this request. A second one means
+     * the caller is walking many categories (a sidebar widget building a URL per category),
+     * so the whole table is loaded once instead of one query per id.
+     */
+    private int $byIdMisses = 0;
+
+    /** True once byIdCache holds every row, so an id missing from it is known not to exist. */
+    private bool $byIdComplete = false;
+
+    /**
      * Request-scoped memoization of listAllForTree()'s result, mirroring
      * PageService::$treeCache exactly — the admin Categories tree view, the Menus screen's
      * "Add Categories" panel, and the Post editor's category picker all build from the same
@@ -430,6 +440,22 @@ final class CategoryService
     {
         if (array_key_exists($id, $this->byIdCache)) {
             return $this->byIdCache[$id];
+        }
+
+        if ($this->byIdComplete) {
+            return $this->byIdCache[$id] = null;
+        }
+
+        if (++$this->byIdMisses >= 2) {
+            // Categories are a small table, so one full read beats a query per distinct id.
+            foreach ($this->database->fetchAll('SELECT * FROM ' . $this->table()) as $row) {
+                $category = $this->hydrate($row);
+                $this->byIdCache[$category->id] = $category;
+            }
+
+            $this->byIdComplete = true;
+
+            return $this->byIdCache[$id] ?? null;
         }
 
         $row = $this->database->fetchOne('SELECT * FROM ' . $this->table() . ' WHERE id = :id', ['id' => $id]);
@@ -1028,6 +1054,8 @@ final class CategoryService
     private function invalidateCaches(): void
     {
         $this->byIdCache = [];
+        $this->byIdMisses = 0;
+        $this->byIdComplete = false;
         $this->treeCache = null;
         $this->postCountCache = null;
         $this->forPostCache = [];

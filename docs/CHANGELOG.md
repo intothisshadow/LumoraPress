@@ -2,6 +2,12 @@
 
 All notable changes to Lumora Press are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Pages load far fewer database queries on sites with many categories. The category list in the sidebar and the category links on posts used to run one query per category, so a site with a hundred categories made over a hundred queries per page; they now share one. On a shared host this lowers the chance of hitting the database connection limit.
+
 ## [1.6.0] — 2026-12-11
 
 ### Bundled versions
