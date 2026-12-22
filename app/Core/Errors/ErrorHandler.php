@@ -20,6 +20,7 @@ namespace LumoraPress\Core\Errors;
 use Closure;
 use ErrorException;
 use LumoraPress\Core\Database\DatabaseConnectionException;
+use PDOException;
 use Throwable;
 
 /**
@@ -38,6 +39,9 @@ final class ErrorHandler
 
     /** @var ?Closure(Throwable): bool */
     private ?Closure $interceptor = null;
+
+    /** Set once a database error is logged, so the session write it breaks isn't logged a second time. */
+    private bool $databaseFailureLogged = false;
 
     /**
      * Runs after an uncaught error is logged. Returning true means it has sent
@@ -67,6 +71,11 @@ final class ErrorHandler
     {
         if (!(error_reporting() & $severity)) {
             return false;
+        }
+
+        // The session handler can't save while the database is down; that failure is already in the log.
+        if ($this->databaseFailureLogged && str_starts_with($message, 'session_write_close(): Failed to write session data')) {
+            return true;
         }
 
         throw new ErrorException($message, 0, $severity, $file, $line);
@@ -123,6 +132,8 @@ final class ErrorHandler
 
     private function log(Throwable $exception): void
     {
+        $this->databaseFailureLogged = $this->databaseFailureLogged || $this->involvesDatabase($exception);
+
         if (!is_dir($this->logDirectory) || !is_writable($this->logDirectory)) {
             return;
         }
@@ -148,6 +159,17 @@ final class ErrorHandler
         );
 
         error_log($entry, 3, rtrim($this->logDirectory, '/') . '/error.log');
+    }
+
+    private function involvesDatabase(Throwable $exception): bool
+    {
+        for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof DatabaseConnectionException || $current instanceof PDOException) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -15,6 +15,11 @@ All notable changes to Lumora Press are documented in this file.
 - The Visitor & Post View Statistics plugin counts a view with a small script on the post page instead of when the page is built, so views are still counted when the page comes from the cache. A visitor whose browser blocks scripts isn't counted.
 - Pages load far fewer database queries on sites with many categories. The category list in the sidebar and the category links on posts used to run one query per category, so a site with a hundred categories made over a hundred queries per page; they now share one. On a shared host this lowers the chance of hitting the database connection limit.
 
+### Fixed
+
+- A page no longer fails when the database server closes the connection partway through a request, which shared hosts do under load or when they restart MySQL. The query is run again on a new connection, except inside a transaction, and a write is not repeated after a connection lost during the write itself. Visitors and logged-in users keep their session through such a blip, where the failed session save used to log a second, confusing error.
+- Opening the database connection is now retried once, after a short wait, when the server refuses the connection or drops it during the handshake, not only when its connection limit is full.
+
 ## [1.6.0] — 2026-12-11
 
 ### Bundled versions

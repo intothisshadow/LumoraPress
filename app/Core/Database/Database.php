@@ -29,14 +29,26 @@ use Throwable;
  */
 final class Database
 {
-    /** Too many connections (server-wide) and max_user_connections reached: both clear on their own. */
-    private const CONNECTION_LIMIT_ERRORS = [1040, 1203];
+    /**
+     * Failures that often clear within a moment: the connection limit being full (1040, 1203),
+     * the server refusing or dropping a connection while it restarts or is overloaded (2002,
+     * 2006, 2013).
+     */
+    private const TRANSIENT_CONNECTION_ERRORS = [1040, 1203, 2002, 2006, 2013];
+
+    /** An open connection the server closed: idle past wait_timeout, killed, or restarted. */
+    private const LOST_CONNECTION_ERRORS = [2006, 2013];
 
     /** Kept short, because a waiting request holds a PHP worker during exactly the bursts that cause this. */
     private const RETRY_DELAY_MICROSECONDS = 300_000;
 
+    /**
+     * @param (Closure(): PDO)|null $reconnect opens a replacement when the server drops the
+     *     connection mid-request; null for a wrapped connection that can't be reopened
+     */
     private function __construct(
-        private readonly PDO $pdo,
+        private PDO $pdo,
+        private readonly ?Closure $reconnect = null,
     ) {
     }
 
@@ -64,7 +76,10 @@ final class Database
             (class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY) => true,
         ]);
 
-        return new self(self::openWithRetry($open, usleep(...)));
+        return new self(
+            self::openWithRetry($open, usleep(...)),
+            static fn (): PDO => self::openWithRetry($open, usleep(...)),
+        );
     }
 
     /**
@@ -80,7 +95,7 @@ final class Database
             try {
                 return $open();
             } catch (PDOException $exception) {
-                if (!self::isConnectionLimit($exception)) {
+                if (!self::isTransientConnectionError($exception)) {
                     throw $exception;
                 }
 
@@ -93,23 +108,24 @@ final class Database
         }
     }
 
-    private static function isConnectionLimit(PDOException $exception): bool
+    private static function isTransientConnectionError(PDOException $exception): bool
     {
         $code = (int) ($exception->errorInfo[1] ?? $exception->getCode());
 
         // 1226 is how a limit set on the account itself is reported; it also covers hourly quotas.
-        return in_array($code, self::CONNECTION_LIMIT_ERRORS, true)
+        return in_array($code, self::TRANSIENT_CONNECTION_ERRORS, true)
             || ($code === 1226 && str_contains($exception->getMessage(), 'max_user_connections'));
     }
 
     /**
      * Wraps an already-open PDO connection (e.g. an in-memory SQLite
      * connection in tests) without going through connect()'s network
-     * connection. Production code never calls this directly.
+     * connection. Production code never calls this directly; tests pass
+     * $reconnect to stand in for a server that drops the connection.
      */
-    public static function fromPdo(PDO $pdo): self
+    public static function fromPdo(PDO $pdo, ?Closure $reconnect = null): self
     {
-        return new self($pdo);
+        return new self($pdo, $reconnect);
     }
 
     public function pdo(): PDO
@@ -124,10 +140,48 @@ final class Database
      */
     public function query(string $sql, array $params = []): PDOStatement
     {
+        try {
+            return $this->run($sql, $params);
+        } catch (PDOException $exception) {
+            if (!$this->canRetryOnNewConnection($exception, $sql)) {
+                throw $exception;
+            }
+
+            $this->pdo = ($this->reconnect)();
+
+            return $this->run($sql, $params);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function run(string $sql, array $params): PDOStatement
+    {
         $statement = $this->pdo->prepare($sql);
         $statement->execute($params);
 
         return $statement;
+    }
+
+    /**
+     * Shared hosts close connections a request is still using. Retrying on a fresh one is safe
+     * outside a transaction, whose earlier statements the old connection would take with it.
+     * Error 2013 can strike while a write is running, so only a read is repeated after it.
+     */
+    private function canRetryOnNewConnection(PDOException $exception, string $sql): bool
+    {
+        if ($this->reconnect === null || $this->pdo->inTransaction()) {
+            return false;
+        }
+
+        $code = (int) ($exception->errorInfo[1] ?? $exception->getCode());
+
+        if (!in_array($code, self::LOST_CONNECTION_ERRORS, true)) {
+            return false;
+        }
+
+        return $code === 2006 || preg_match('/^\s*(SELECT|SHOW)\b/i', $sql) === 1;
     }
 
     /**
