@@ -14,6 +14,7 @@ All notable changes to Lumora Press are documented in this file.
 
 ### Changed
 
+- Lumora Classic now includes its Lora and Playfair Display fonts instead of loading them from Google Fonts, so a visitor's browser makes no request to Google with the default settings. The fonts add about 180 KB to the theme, are only downloaded by pages that use them, and can still be switched off in Theme Options › Lumora Classic. The Google Fonts URL option for your own extra fonts is unchanged.
 - A guest's comment form is now the same for every visitor, so the page can be cached. Its security token, its timing check and the saved name and email arrive from a small script when the page loads, and the Post Comment button stays disabled until they do. A visitor whose browser blocks JavaScript is told commenting needs it. Signed-in users' forms are unchanged.
 - The Visitor & Post View Statistics plugin counts a view with a small script on the post page instead of when the page is built, so views are still counted when the page comes from the cache. A visitor whose browser blocks scripts isn't counted.
 - Pages load far fewer database queries on sites with many categories. The category list in the sidebar and the category links on posts used to run one query per category, so a site with a hundred categories made over a hundred queries per page; they now share one. On a shared host this lowers the chance of hitting the database connection limit.

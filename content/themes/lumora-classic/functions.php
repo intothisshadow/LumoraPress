@@ -44,13 +44,9 @@ add_theme_support(
 register_nav_menu('social', 'Social Links Menu');
 register_nav_menu('secondary', 'Secondary Menu');
 
-// Read by header.php through the_font_stylesheets(), and by Settings > Performance when
-// offering fonts for local hosting.
+// Lora and Playfair Display ship with the theme (fonts.css), so only an administrator's own
+// extra Google Fonts URL goes through the stylesheet list that Settings > Performance can host locally.
 add_filter('font_stylesheet_urls', static function (array $urls): array {
-    if (theme_option('lumora_classic_load_fonts') !== '0') {
-        $urls[] = 'https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Playfair+Display:wght@500..800&display=swap';
-    }
-
     if (theme_option('google_fonts_url') !== '') {
         $urls[] = (string) theme_option('google_fonts_url');
     }
@@ -82,8 +78,8 @@ add_action('register_theme_options', function (\LumoraPress\Core\Theme\ThemeOpti
         key: 'lumora_classic_load_fonts',
         section: 'lumora_classic',
         type: \LumoraPress\Core\Theme\ThemeOptionType::Checkbox,
-        label: 'Load Lora and Playfair Display from Google Fonts',
+        label: 'Use the theme\'s Lora and Playfair Display fonts',
         default: '1',
-        help: 'Lora is used for body text and Playfair Display for titles. Turning this off stops visitors\' browsers contacting Google for fonts; the theme then falls back to Georgia.',
+        help: 'Lora is used for body text and Playfair Display for titles, and both are served from this site. Turning this off skips the font files (about 180 KB) and the theme falls back to Georgia.',
     ));
 });

@@ -152,15 +152,15 @@ None beyond Font Awesome above (editor-toolbar-only, CDN-loaded). No icon font o
 
 ## Fonts
 
-Nothing is bundled locally. The admin UI and every theme except Lumora Classic rely on the visitor's/admin's system font stack unless a site owner adds a Google Fonts URL under Appearance › Theme Options › Typography.
+Lumora Classic bundles its two fonts. The admin UI and every other theme rely on the visitor's/admin's system font stack unless a site owner adds a Google Fonts URL under Appearance › Theme Options › Typography.
 
 ### Lora and Playfair Display (Lumora Classic)
 
 - **Purpose:** Body text (Lora) and titles/headings (Playfair Display) in the bundled Lumora Classic theme.
-- **Loaded from:** Google Fonts (`fonts.googleapis.com` stylesheet, font files from `fonts.gstatic.com`) — the only third-party origin besides jsDelivr that the Content-Security-Policy allows, and only for styles and fonts.
-- **License:** SIL Open Font License 1.1
-- **Local installation path:** N/A — not bundled
-- **Notes:** Loaded by `content/themes/lumora-classic/header.php`. A visitor's browser contacts Google when this is on, so it can be turned off with Theme Options › Lumora Classic › "Load Lora and Playfair Display from Google Fonts"; the theme then falls back to Georgia. Both fonts are variable fonts, requested as weight ranges with `display=swap`.
+- **Loaded from:** The theme itself, so visitors' browsers contact no font host for them.
+- **License:** SIL Open Font License 1.1 (license texts are in `assets/fonts/OFL-Lora.txt` and `assets/fonts/OFL-PlayfairDisplay.txt`)
+- **Local installation path:** `content/themes/lumora-classic/assets/fonts/` (woff2 files for the Latin and Latin Extended subsets), declared in `content/themes/lumora-classic/fonts.css`
+- **Notes:** Both are variable fonts (Lora 400–700 in regular and italic, Playfair Display 500–800), taken from Google Fonts. `header.php` preloads the main body file and links `fonts.css`, unless Theme Options › Lumora Classic › "Use the theme's Lora and Playfair Display fonts" is switched off; the theme then falls back to Georgia.
 
 ## Any future JavaScript libraries
 

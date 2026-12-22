@@ -54,6 +54,11 @@ $meta_description = $seo_description ?? meta_description();
     <?php endif; ?>
     <link rel="canonical" href="<?= esc_url(canonical_url()) ?>">
     <?php the_font_stylesheets(); ?>
+    <?php if (theme_option('lumora_classic_load_fonts') !== '0'): ?>
+        <?php // Without the cache-busting query, so the URL matches the one fonts.css requests and the file downloads once. ?>
+        <link rel="preload" href="<?= esc_url(strtok(theme_url('assets/fonts/lora-normal-latin.woff2'), '?')) ?>" as="font" type="font/woff2" crossorigin>
+        <link rel="stylesheet" href="<?= esc_url(theme_url('fonts.css')) ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="<?= esc_url(theme_url('style.css')) ?>">
     <link rel="stylesheet" href="<?= esc_url(theme_url('responsive.css')) ?>">
     <?php if (theme_options_css() !== ''): ?>

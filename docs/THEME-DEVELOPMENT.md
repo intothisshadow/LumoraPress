@@ -503,6 +503,8 @@ The images are the download's thumbnail first, then every image found in its des
     </header>
 ```
 
+To avoid any request to a font host, bundle the font files in the theme instead of using `the_font_stylesheets()`: put `.woff2` files under `assets/fonts/`, declare them with `@font-face` rules (with `font-display` and `unicode-range` per script subset) in a stylesheet of your own, and link that stylesheet from `header.php` with `theme_url()`. A `<link rel="preload" as="font" type="font/woff2" crossorigin>` for the main body file avoids a flash of fallback text. The default Content-Security-Policy already allows fonts from your own site (`font-src 'self'`). Keep each family's license file next to its fonts; Lumora Classic's `fonts.css` is a working example.
+
 ```php
 <?php // index.php ?>
 <?php get_header(); ?>
