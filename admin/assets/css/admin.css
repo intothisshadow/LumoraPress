@@ -7338,3 +7338,100 @@ a.lp-button--link.lp-button--link--view:hover {
     font-size: 0.7rem;
     color: var(--lp-admin-sidebar-fg-muted);
 }
+
+/* Admin search: header box with live suggestions, and the results page. Colors come from the
+   --lp-admin-* tokens, so dark mode follows without a separate block. */
+.lp-admin__search {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    max-width: 32rem;
+    margin-bottom: 1.25rem;
+}
+
+.lp-admin__search-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--lp-admin-border);
+    border-radius: var(--lp-admin-radius);
+    background: var(--lp-admin-panel-bg);
+    color: var(--lp-admin-text);
+    font: inherit;
+}
+
+.lp-admin__search-input:focus-visible {
+    outline: 2px solid var(--lp-admin-accent);
+    outline-offset: 1px;
+}
+
+.lp-admin__search-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    margin: 0.25rem 0 0;
+    padding: 0.25rem 0;
+    list-style: none;
+    background: var(--lp-admin-panel-bg);
+    border: 1px solid var(--lp-admin-border);
+    border-radius: var(--lp-admin-radius);
+    box-shadow: var(--lp-admin-shadow-hover);
+}
+
+.lp-admin__search-suggestions[hidden] {
+    display: none;
+}
+
+.lp-admin__search-suggestion {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0.75rem;
+}
+
+.lp-admin__search-suggestion a {
+    flex: 1;
+    color: var(--lp-admin-text);
+    text-decoration: none;
+}
+
+.lp-admin__search-suggestion.is-active {
+    background: var(--lp-admin-info-bg);
+    box-shadow: inset 3px 0 0 var(--lp-admin-accent);
+}
+
+.lp-admin__search-result-context {
+    color: var(--lp-admin-text);
+    opacity: 0.65;
+    font-size: 0.85rem;
+}
+
+.lp-admin__search-group {
+    margin: 1.25rem 0 0.5rem;
+    font-size: 1rem;
+}
+
+.lp-admin__search-results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lp-admin__search-result {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--lp-admin-border);
+}
+
+.lp-admin__search-result:last-child {
+    border-bottom: 0;
+}
+
+.lp-admin__search-result a {
+    color: var(--lp-admin-accent);
+    font-weight: 600;
+}

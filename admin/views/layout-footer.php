@@ -34,6 +34,7 @@ if (!isset($kernel)) {
         ?>
     </template>
 <?php endif; ?>
+<script src="<?= esc_url(admin_asset_url('js/admin-search.js')) ?>" defer></script>
 <script src="<?= esc_url(admin_asset_url('js/nav-toggle.js')) ?>" defer></script>
 <script src="<?= esc_url(admin_asset_url('js/sidebar-mode.js')) ?>" defer></script>
 <script src="<?= esc_url(admin_asset_url('js/flyout-nav.js')) ?>" defer></script>

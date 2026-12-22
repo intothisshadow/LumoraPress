@@ -22,6 +22,7 @@ use LumoraPress\Core\Security\FormTiming;
 use LumoraPress\Core\Security\SecurityLog;
 use LumoraPress\Models\SidebarMode;
 use LumoraPress\Models\ThemePreference;
+use LumoraPress\Services\AdminSearchService;
 use LumoraPress\Services\NotificationService;
 
 /** @var \LumoraPress\Core\Kernel $kernel */
@@ -507,6 +508,8 @@ $menu = [
     ] : ['label' => 'Dashboard', 'icon' => '📊', 'capability' => null],
     // Every signed-in role has an inbox; 'count' is shown beside the label.
     'notifications' => ['label' => 'Notifications', 'icon' => '📣', 'capability' => null, 'count' => $notifications->unreadCount($currentUser->id)],
+    // Results page for the header search box. Not named 'search' so it can't be mistaken for Settings > Search.
+    'admin-search' => ['label' => 'Admin Search', 'icon' => '🔍', 'capability' => null, 'hidden' => true],
     'posts' => [
         'label' => 'Posts',
         'icon' => '📝',
@@ -731,6 +734,15 @@ $menu = [
         ],
     ],
 ];
+
+/**
+ * Lets a plugin make a screen it adds findable from the admin search box. Each entry:
+ * ['label' => string, 'route' => 'page/subpage', 'capability' => string|null, 'parent' => string, 'keywords' => string].
+ *
+ * @var array<int, array<string, mixed>> $adminSearchExtraEntries
+ */
+$adminSearchExtraEntries = apply_filters('admin_search_entries', [], $currentUser);
+$adminSearch = new AdminSearchService($menu, is_array($adminSearchExtraEntries) ? $adminSearchExtraEntries : []);
 
 // Preserves bookmarked/linked URLs from before these were children of
 // Maintenance/Posts, when each was a complete page on its own.

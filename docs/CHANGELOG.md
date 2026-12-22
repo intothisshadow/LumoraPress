@@ -5,6 +5,7 @@ All notable changes to Lumora Press are documented in this file.
 ## [Unreleased]
 
 ### Added
+- Admin search: a box at the top of every admin screen finds screens and settings pages by name. Matches appear as you type (use the arrow keys and Enter, or press `/` anywhere to jump to the box), and pressing Enter with nothing highlighted opens a full results page that also works without JavaScript. It only offers screens your role can open, and it also matches words that aren't in a screen's name, such as "timezone" for Settings › General. Plugins can add their own entries with the `admin_search_entries` filter (see `docs/DEVELOPER-APIS.md`).
 - Page Cache, a new bundled plugin for hosts without LiteSpeed. It stores the pages shown to visitors as files and serves them before the database is touched, so a stored page still loads while MySQL is down or out of connections. Saving content purges the pages it affects, the Cache settings screen's Purge all clears everything, and signed-in users and returning commenters always get live pages.
 - A `lp_logged_in` cookie, set at sign-in and cleared at sign-out, that tells caches running before the session exists whether a visitor is signed in. It carries no identity and grants nothing.
 - The `plugin_activated` and `plugin_deactivated` actions, and the `cache_response_ready` action that hands a cacheable page to a cache plugin.

@@ -225,6 +225,28 @@ $sidebarPluginAlerts = apply_filters('admin_sidebar_alerts', [], $currentUser);
         >
             <span aria-hidden="true">&#9776;</span> Menu
         </button>
+        <?php
+        // The index is embedded rather than fetched so live filtering needs no extra endpoint; it already holds
+        // only screens this user can open, so the filter can never suggest one that would answer 403.
+        $adminSearchIndex = array_map(
+            static fn (array $entry): array => [
+                'label' => $entry['label'],
+                'parent' => $entry['parent'],
+                'group' => $entry['group'],
+                'url' => admin_url($entry['route']),
+                'keywords' => $entry['keywords'],
+            ],
+            $adminSearch->accessibleEntries(static fn (?string $capability): bool => $currentUser->can((string) $capability)),
+        );
+        $adminSearchQuery = $page === 'admin-search' && is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+        ?>
+        <form class="lp-admin__search" role="search" method="get" action="<?= esc_url(admin_url('admin-search')) ?>" data-lp-admin-search>
+            <label class="lp-visually-hidden" for="lp-admin-search-input">Search the admin</label>
+            <input type="search" id="lp-admin-search-input" class="lp-admin__search-input" name="q" value="<?= esc_attr($adminSearchQuery) ?>" placeholder="Search the admin (press /)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lp-admin-search-suggestions" data-lp-admin-search-input>
+            <button type="submit" class="lp-button lp-admin__search-submit">Search</button>
+            <ul class="lp-admin__search-suggestions" id="lp-admin-search-suggestions" role="listbox" aria-label="Matching admin screens" hidden></ul>
+            <script type="application/json" data-lp-admin-search-index><?= json_encode($adminSearchIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+        </form>
         <?php if ($kernel->recoverySession->isActive()): ?>
             <div class="lp-alert lp-alert--warning lp-recovery-banner" role="status">
                 <p>
