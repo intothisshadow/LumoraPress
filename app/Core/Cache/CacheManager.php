@@ -40,6 +40,7 @@ final class CacheManager
      */
     public const CONTENT_TYPES = [
         'home' => 'Homepage and posts listing',
+        'posts' => 'Single posts',
         'pages' => 'Pages',
         'categories' => 'Category archives',
         'tags' => 'Tag archives',

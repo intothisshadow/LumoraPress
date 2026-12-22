@@ -41,49 +41,77 @@ require_once __DIR__ . '/src/ViewStatsService.php';
 require_once __DIR__ . '/src/UserAgentParser.php';
 
 /*
- * SiteController::singlePost() fires this on every request (a no-op
- * unless something listens) — this is the only place tracking actually
- * happens. Reads the track_post_views option lazily (via ActiveConfig,
- * not eagerly at plugin-load time — see ActiveKernel's own docblock on
- * why a top-level plugin file can't touch the Kernel until a hook
- * callback actually runs) so activating this plugin never silently
- * starts collecting data before an admin has visited its Settings
- * screen and turned it on.
+ * A post page can be served from the page cache without PHP running, so views are counted
+ * by a small script on the page that posts to the route below instead of by the page request.
+ * single_post_viewed fires whenever the page is rendered, and the script tag it leads to is
+ * stored with the cached copy. Tracking is read lazily (via ActiveConfig, not at plugin-load
+ * time, when no Kernel exists yet) so activating the plugin never starts collecting data
+ * before an admin has turned it on.
  */
-add_action('single_post_viewed', static function (Post $post, bool $isGuest): void {
-    if (!$isGuest || ActiveConfig::instance()->option('track_post_views', '') !== '1') {
+$visitorStatsBeaconPostId = null;
+
+add_action('single_post_viewed', static function (Post $post, bool $isGuest) use (&$visitorStatsBeaconPostId): void {
+    if ($isGuest && ActiveConfig::instance()->option('track_post_views', '') === '1') {
+        $visitorStatsBeaconPostId = $post->id;
+    }
+});
+
+add_action('footer_assets', static function () use (&$visitorStatsBeaconPostId): void {
+    if ($visitorStatsBeaconPostId === null) {
         return;
     }
 
-    $userAgent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
-    $userAgentParser = new UserAgentParser();
+    echo '<script defer src="' . esc_url(core_asset_url('js/post-view-beacon.js')) . '"'
+        . ' data-post-id="' . (int) $visitorStatsBeaconPostId . '"'
+        . ' data-endpoint="' . esc_url(site_url('visitor-stats/view')) . '"></script>' . "\n";
+});
 
-    // Checked before any query so crawler traffic costs no database work.
-    if ($userAgentParser->isBot($userAgent)) {
-        return;
-    }
+add_action('register_routes', static function (mixed $router): void {
+    $router->post('/visitor-stats/view', static function (): void {
+        header('Cache-Control: no-store, private');
+        http_response_code(204);
 
-    $kernel = ActiveKernel::instance();
-    $tablePrefix = (string) $kernel->config->get('table_prefix', 'lp_');
-    $postViews = new PostViewService($kernel->database, $tablePrefix);
-    $viewStats = new ViewStatsService($kernel->database, $tablePrefix, LUMORA_ROOT . '/storage/geoip/ranges.bin');
+        $kernel = ActiveKernel::instance();
 
-    $postViews->recordView($post->id);
+        if ($kernel->auth->check() || $kernel->config->option('track_post_views', '') !== '1') {
+            return;
+        }
 
-    $referrerHost = parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_HOST);
-    $siteHost = parse_url((string) site_url(), PHP_URL_HOST);
-    $viewStats->recordReferrer(
-        $referrerHost === null || $referrerHost === '' || $referrerHost === $siteHost ? 'Direct / None' : $referrerHost,
-    );
+        $userAgent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        $userAgentParser = new UserAgentParser();
 
-    $viewStats->recordBrowser($userAgentParser->browser($userAgent));
-    $viewStats->recordDevice($userAgentParser->deviceType($userAgent));
+        // Checked before any query so crawler traffic costs no database work.
+        if ($userAgentParser->isBot($userAgent)) {
+            return;
+        }
 
-    $countryCode = $viewStats->countryForIp((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+        $post = $kernel->posts->findById(is_numeric($_POST['post_id'] ?? null) ? (int) $_POST['post_id'] : 0);
 
-    if ($countryCode !== null) {
-        $viewStats->recordCountry($countryCode);
-    }
+        if ($post === null || !$post->isPubliclyVisible()) {
+            return;
+        }
+
+        $tablePrefix = (string) $kernel->config->get('table_prefix', 'lp_');
+        $postViews = new PostViewService($kernel->database, $tablePrefix);
+        $viewStats = new ViewStatsService($kernel->database, $tablePrefix, LUMORA_ROOT . '/storage/geoip/ranges.bin');
+
+        $postViews->recordView($post->id);
+
+        $referrerHost = parse_url(is_string($_POST['referrer'] ?? null) ? $_POST['referrer'] : '', PHP_URL_HOST);
+        $siteHost = parse_url((string) site_url(), PHP_URL_HOST);
+        $viewStats->recordReferrer(
+            !is_string($referrerHost) || $referrerHost === '' || $referrerHost === $siteHost ? 'Direct / None' : $referrerHost,
+        );
+
+        $viewStats->recordBrowser($userAgentParser->browser($userAgent));
+        $viewStats->recordDevice($userAgentParser->deviceType($userAgent));
+
+        $countryCode = $viewStats->countryForIp((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+
+        if ($countryCode !== null) {
+            $viewStats->recordCountry($countryCode);
+        }
+    });
 });
 
 /*

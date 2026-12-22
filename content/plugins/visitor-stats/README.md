@@ -4,7 +4,7 @@ A local, privacy-respecting page-view counter for the Dashboard, with optional c
 
 ## What it does
 
-- Counts a "view" once per guest (logged-out) request to a single post. An already-logged-in visitor — including you, previewing your own post — never counts.
+- Counts a "view" once per guest (logged-out) visit to a single post, using a small script on the post page, so views are counted even when the page comes from the page cache. A visitor whose browser blocks scripts isn't counted. An already-logged-in visitor — including you, previewing your own post — never counts.
 - Never counts crawlers and bots: search-engine and social-preview crawlers, scrapers, uptime monitors, command-line HTTP clients, headless browsers and requests with no browser identification are skipped. The list covers bots that identify themselves, so a crawler that pretends to be a browser can still be counted.
 - Shows a "Site Visitors" panel on the Dashboard: today / this week / this month / all-time totals, a 30-day trend line, plus a Most Viewed (7 days) list.
 - Adds a **Views** column to **Posts → All Posts** with each post's all-time total.

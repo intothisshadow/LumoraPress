@@ -42,10 +42,23 @@ final class FormTiming
 
     public static function field(): string
     {
+        $values = self::values();
+
+        return '<input type="hidden" name="form_time" value="' . htmlspecialchars($values['time'], ENT_QUOTES, 'UTF-8') . '">'
+            . '<input type="hidden" name="form_time_hmac" value="' . htmlspecialchars($values['hmac'], ENT_QUOTES, 'UTF-8') . '">';
+    }
+
+    /**
+     * The signed timestamp for a form whose page is cached, where field() would bake in the
+     * moment the cache was filled; a script fetches it when the visitor actually loads the page.
+     *
+     * @return array{time: string, hmac: string}
+     */
+    public static function values(): array
+    {
         $time = (string) time();
 
-        return '<input type="hidden" name="form_time" value="' . htmlspecialchars($time, ENT_QUOTES, 'UTF-8') . '">'
-            . '<input type="hidden" name="form_time_hmac" value="' . htmlspecialchars(self::sign($time), ENT_QUOTES, 'UTF-8') . '">';
+        return ['time' => $time, 'hmac' => self::sign($time)];
     }
 
     public static function verify(?string $time, ?string $hmac, int $minSeconds = 3): bool

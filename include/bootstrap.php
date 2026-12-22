@@ -16,6 +16,7 @@
 declare(strict_types=1);
 
 use LumoraPress\Controllers\Admin\ThemesController;
+use LumoraPress\Controllers\CommentFormTokenController;
 use LumoraPress\Controllers\CommentInteractionController;
 use LumoraPress\Controllers\CommentSubscriptionController;
 use LumoraPress\Controllers\SiteController;
@@ -1084,6 +1085,7 @@ add_filter('comment_form_fields_after', static function (string $html, \LumoraPr
 // CommentExtras bridge, since theme templates have no route to services.
 $commentReactions = new CommentReactionService($database, $tablePrefix, $config, $hooks);
 $commentReports = new CommentReportService($database, $tablePrefix, $config);
+$commentFormTokenController = new CommentFormTokenController();
 $commentInteractionController = new CommentInteractionController($comments, $posts, $pages, $commentReactions, $commentReports, $commentFollowups, $auth, $site);
 \LumoraPress\Core\Theme\CommentExtras::set($commentReactions, $commentReports, $commentInteractionController->currentVoterKey(...));
 
@@ -1134,6 +1136,7 @@ $router->get('/', fn (array $params) => $site->home($params));
 // /%category%/%postname%/ would otherwise claim this two-segment URL.
 $router->get('/comment-subscription/{token}', fn (array $params) => $commentSubscriptionController->open($params));
 $router->post('/comment-subscription', fn (array $params) => $commentSubscriptionController->update($params));
+$router->post('/comment-tokens', fn () => $commentFormTokenController->issue());
 $router->post('/comment/{id}/react', fn (array $params) => $commentInteractionController->react($params));
 $router->post('/comment/{id}/report', fn (array $params) => $commentInteractionController->report($params));
 $router->get($postRoutePattern, fn (array $params) => $site->singlePost($params));
@@ -1230,6 +1233,9 @@ $router->get('/admin/{page}/{subpage}', $adminHandler);
 $router->post('/admin', $adminHandler);
 $router->post('/admin/{page}', $adminHandler);
 $router->post('/admin/{page}/{subpage}', $adminHandler);
+
+// Plugins add their own public endpoints here, ahead of the catch-all page route below.
+do_action('register_routes', $router);
 
 // "/{path*}" greedily matches any remaining path, so it must be the
 // very last route registered or it would shadow every route above it.

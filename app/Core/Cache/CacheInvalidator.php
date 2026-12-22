@@ -78,8 +78,7 @@ final class CacheInvalidator
     }
 
     /**
-     * Listings show a post's comment count and a page shows its own
-     * comments; a single post's page is never cached, so it needs no tag.
+     * Listings show a post's comment count, and a post or page shows its own comments.
      */
     private function commentVisibilityChanged(Comment $comment): void
     {
@@ -93,6 +92,10 @@ final class CacheInvalidator
 
         if ($comment->pageId !== null) {
             $tags[] = 'page_' . $comment->pageId;
+        }
+
+        if ($comment->postId !== null) {
+            $tags[] = 'post_' . $comment->postId;
         }
 
         $this->cache->purgeTags($tags);

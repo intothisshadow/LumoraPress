@@ -194,6 +194,21 @@ final class SiteController
         }
     }
 
+    /**
+     * A post set to unpublish later must not outlive that moment in a shared cache.
+     */
+    private function limitCacheLifetimeToUnpublish(Post $post): void
+    {
+        if ($post->unpublishAt === null) {
+            return;
+        }
+
+        $this->cache->setCacheLifetime(max(0, min(
+            $post->unpublishAt->getTimestamp() - time(),
+            max(0, (int) $this->config->option('cache_default_lifetime', '3600')),
+        )));
+    }
+
     private function renderPostsListing(?string $pageTitle): void
     {
         $page = max(1, (int) ($_GET['paged'] ?? 1));
@@ -286,6 +301,11 @@ final class SiteController
 
         // No-op unless a plugin listens — core has no view-tracking of its own.
         do_action('single_post_viewed', $post, !$this->auth->check());
+
+        if ($post->isPubliclyVisible()) {
+            $this->markCacheableForGuests(['post_' . $post->id], 'posts');
+            $this->limitCacheLifetimeToUnpublish($post);
+        }
 
         $this->theme->render('single.php', [
             'page_title' => $post->title,

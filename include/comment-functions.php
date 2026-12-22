@@ -87,6 +87,10 @@ if (!function_exists('comment_form')) {
      * invalidate each other. Scoped per post/page id and parent id; pages
      * get a 'page_' prefix since a post and page can share a numeric id.
      *
+     * A guest's form is the same for every visitor so the page can be cached: the token, the
+     * signed timestamp and any saved name/email/URL are filled in by assets/js/comments.js, which
+     * is why the saved* options are no longer printed here.
+     *
      * @param array{cookieConsent?: bool, savedName?: string, savedEmail?: string, savedUrl?: string, nameRequired?: bool, emailRequired?: bool, urlEnabled?: bool} $guestFieldOptions
      */
     function comment_form(Post|Page $content, ?User $currentUser, array $guestFieldOptions = [], ?int $parentId = null, string $submitLabel = 'Post Comment'): void
@@ -107,29 +111,39 @@ if (!function_exists('comment_form')) {
         $permalink = $isPage ? page_permalink($content) : post_permalink($content);
         ?>
         <form id="<?= esc_attr($formId) ?>" class="lp-comment-form" method="post" action="<?= esc_url($permalink . '/comment') ?>">
-            <?= Csrf::field($csrfAction) ?>
+            <?php if ($currentUser === null): ?>
+                <?php CommentExtras::markUsed(); ?>
+                <input type="hidden" name="csrf_token" value="" data-lp-csrf-action="<?= esc_attr($csrfAction) ?>" data-lp-token-endpoint="<?= esc_url(site_url('comment-tokens')) ?>">
+                <input type="hidden" name="form_time" value="" data-lp-form-time>
+                <input type="hidden" name="form_time_hmac" value="" data-lp-form-time-hmac>
+                <noscript><p class="lp-field__hint">Commenting needs JavaScript.</p></noscript>
+            <?php else: ?>
+                <?= Csrf::field($csrfAction) ?>
+            <?php endif; ?>
             <input type="hidden" name="parent_id" value="<?= (int) ($parentId ?? 0) ?>">
 
             <?= FormHoneypot::field($formId) ?>
-            <?= FormTiming::field() ?>
+            <?php if ($currentUser !== null): ?>
+                <?= FormTiming::field() ?>
+            <?php endif; ?>
 
             <?php if ($currentUser !== null): ?>
                 <p class="lp-field__hint">Commenting as <?= esc_html($currentUser->displayName) ?>.</p>
             <?php else: ?>
                 <p class="lp-field">
                     <label for="<?= esc_attr($formId) ?>-name">Name</label>
-                    <input type="text" id="<?= esc_attr($formId) ?>-name" name="guest_name" value="<?= esc_attr($guestFieldOptions['savedName']) ?>" <?= $guestFieldOptions['nameRequired'] ? 'required' : '' ?>>
+                    <input type="text" id="<?= esc_attr($formId) ?>-name" name="guest_name" value="" <?= $guestFieldOptions['nameRequired'] ? 'required' : '' ?>>
                 </p>
 
                 <p class="lp-field">
                     <label for="<?= esc_attr($formId) ?>-email">Email <span class="lp-field__hint">(will not be published)</span></label>
-                    <input type="email" id="<?= esc_attr($formId) ?>-email" name="guest_email" value="<?= esc_attr($guestFieldOptions['savedEmail']) ?>" <?= $guestFieldOptions['emailRequired'] ? 'required' : '' ?>>
+                    <input type="email" id="<?= esc_attr($formId) ?>-email" name="guest_email" value="" <?= $guestFieldOptions['emailRequired'] ? 'required' : '' ?>>
                 </p>
 
                 <?php if ($guestFieldOptions['urlEnabled']): ?>
                     <p class="lp-field">
                         <label for="<?= esc_attr($formId) ?>-url">Website <span class="lp-field__hint">(optional)</span></label>
-                        <input type="url" id="<?= esc_attr($formId) ?>-url" name="guest_url" value="<?= esc_attr($guestFieldOptions['savedUrl']) ?>">
+                        <input type="url" id="<?= esc_attr($formId) ?>-url" name="guest_url" value="">
                     </p>
                 <?php endif; ?>
 

@@ -224,7 +224,7 @@ $extraDiagnostics = array_filter((array) apply_filters('cache_diagnostics', [], 
     <?php endforeach; ?>
     <ul class="lp-admin__meta-list lp-admin__meta-list--stacked">
         <li>Not controlled here: feeds send their own caching headers, and the web server delivers uploaded files directly.</li>
-        <li>Never cached: every admin page, anything requested by a logged-in visitor, a single post's page, and any page that contains a form, such as a comment form or a contact form. Those carry a one-time token that must never be shared between visitors.</li>
+        <li>Never cached: every admin page, anything requested by a logged-in visitor, and any page that carries a one-time form token for the visitor, such as a contact form or comment reaction buttons. A guest's comment form is the same for everyone and gets its token from a small script, so posts and pages with comments can still be cached.</li>
         <li>A logged-in visitor never receives a cached response, and a cached guest response is never served to a logged-in visitor &mdash; enforced per-request, not by a header a shared cache might ignore.</li>
     </ul>
 </section>

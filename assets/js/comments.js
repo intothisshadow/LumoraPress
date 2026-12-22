@@ -12,6 +12,81 @@
 (function () {
     'use strict';
 
+    // A guest's comment forms ship empty so the page can be cached; fetch what only this visitor can have.
+    function prepareGuestForms() {
+        var inputs = document.querySelectorAll('input[data-lp-csrf-action]');
+
+        if (inputs.length === 0) {
+            return;
+        }
+
+        var forms = Array.prototype.map.call(inputs, function (input) {
+            return input.form;
+        });
+        var buttons = [];
+
+        forms.forEach(function (form) {
+            form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+                buttons.push(button);
+            });
+        });
+
+        function setButtons(disabled) {
+            buttons.forEach(function (button) {
+                button.disabled = disabled;
+            });
+        }
+
+        setButtons(true);
+
+        var data = new FormData();
+
+        inputs.forEach(function (input) {
+            data.append('actions[]', input.getAttribute('data-lp-csrf-action'));
+        });
+
+        fetch(inputs[0].getAttribute('data-lp-token-endpoint'), {
+            method: 'POST',
+            body: data,
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' }
+        }).then(function (response) {
+            if (!response.ok) {
+                throw new Error('Request failed');
+            }
+
+            return response.json();
+        }).then(function (payload) {
+            inputs.forEach(function (input) {
+                input.value = (payload.tokens || {})[input.getAttribute('data-lp-csrf-action')] || '';
+            });
+
+            forms.forEach(function (form) {
+                var time = form.querySelector('[data-lp-form-time]');
+                var hmac = form.querySelector('[data-lp-form-time-hmac]');
+
+                if (time && hmac) {
+                    time.value = payload.form_time || '';
+                    hmac.value = payload.form_time_hmac || '';
+                }
+
+                ['guest_name', 'guest_email', 'guest_url'].forEach(function (name) {
+                    var field = form.querySelector('[name="' + name + '"]');
+
+                    if (field && field.value === '' && payload.saved && payload.saved[name]) {
+                        field.value = payload.saved[name];
+                    }
+                });
+            });
+        }).catch(function () {
+            // A stranded, disabled button is worse than the expired-token message a submit would show.
+        }).finally(function () {
+            setButtons(false);
+        });
+    }
+
+    prepareGuestForms();
+
     function refreshTokens(token) {
         if (typeof token !== 'string' || token === '') {
             return;

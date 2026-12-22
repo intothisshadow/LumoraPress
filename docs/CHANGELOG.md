@@ -4,8 +4,15 @@ All notable changes to Lumora Press are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Single posts are now cached for guests, like the homepage, archives and pages. A post that carries no per-visitor form token is stored once and served to everyone, which takes most of the load off a busy shared host when crawlers or a popular link hit your posts. A "Single posts" switch on Settings › Performance › Cache turns it off. Posts are purged when the post, its comments, or anything shown on every page changes, and a post set to unpublish later is never kept past that time.
+- A `register_routes` action lets a plugin add its own public endpoints (see `docs/DEVELOPER-APIS.md`).
+
 ### Changed
 
+- A guest's comment form is now the same for every visitor, so the page can be cached. Its security token, its timing check and the saved name and email arrive from a small script when the page loads, and the Post Comment button stays disabled until they do. A visitor whose browser blocks JavaScript is told commenting needs it. Signed-in users' forms are unchanged.
+- The Visitor & Post View Statistics plugin counts a view with a small script on the post page instead of when the page is built, so views are still counted when the page comes from the cache. A visitor whose browser blocks scripts isn't counted.
 - Pages load far fewer database queries on sites with many categories. The category list in the sidebar and the category links on posts used to run one query per category, so a site with a hundred categories made over a hundred queries per page; they now share one. On a shared host this lowers the chance of hitting the database connection limit.
 
 ## [1.6.0] — 2026-12-11
