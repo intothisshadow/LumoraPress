@@ -2,7 +2,11 @@
 
 All notable changes to Lumora Press are documented in this file.
 
-## [Unreleased]
+## [1.7.0] — 2026-12-24
+
+### Bundled versions
+
+- New bundled plugin in this release: Page Cache 0.1.0. Bundled components with new versions: Visitor Stats 0.4.0 (needs Lumora Press 1.7.0) and the Lumora Classic theme 0.9.0. Each can be updated on its own when a release carries its package.
 
 ### Added
 - Admin search: a box at the top of every admin screen finds screens and settings pages by name. Matches appear as you type (use the arrow keys and Enter, or press `/` anywhere to jump to the box), and pressing Enter with nothing highlighted opens a full results page that also works without JavaScript. It only offers screens your role can open, and it also matches words that aren't in a screen's name, such as "timezone" for Settings › General. Plugins can add their own entries with the `admin_search_entries` filter (see `docs/DEVELOPER-APIS.md`).
@@ -21,6 +25,7 @@ All notable changes to Lumora Press are documented in this file.
 
 ### Fixed
 
+- **Stylesheets and scripts now carry a UTF-8 charset.** Opening a CSS or JS file directly in a browser could show characters such as `—` as `â€”`, depending on where the first non-ASCII character sat in the file. One rule in the root `.htaccess` sends the charset for every stylesheet and script, including those in the admin and installer. Pages were never affected, because the page's own encoding applies to the files it links. The rule needs the `mod_headers` Apache module and is skipped without it.
 - A page no longer fails when the database server closes the connection partway through a request, which shared hosts do under load or when they restart MySQL. The query is run again on a new connection, except inside a transaction, and a write is not repeated after a connection lost during the write itself. Visitors and logged-in users keep their session through such a blip, where the failed session save used to log a second, confusing error.
 - Opening the database connection is now retried once, after a short wait, when the server refuses the connection or drops it during the handshake, not only when its connection limit is full.
 

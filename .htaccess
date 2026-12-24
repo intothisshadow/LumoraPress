@@ -48,3 +48,15 @@ DirectoryIndex index.html index.php
 <FilesMatch "\.(ini|log|sh|sql|md)$">
     Require all denied
 </FilesMatch>
+
+# Send a charset with stylesheets and scripts so opening one directly in a
+# browser does not misread its UTF-8 characters. mod_headers is used because
+# AddCharset is ignored on some LiteSpeed hosts.
+<IfModule mod_headers.c>
+    <FilesMatch "\.css$">
+        Header set Content-Type "text/css; charset=UTF-8"
+    </FilesMatch>
+    <FilesMatch "\.js$">
+        Header set Content-Type "application/javascript; charset=UTF-8"
+    </FilesMatch>
+</IfModule>
