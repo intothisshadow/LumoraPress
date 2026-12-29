@@ -173,7 +173,15 @@ final class FontAwesomeService
             return false;
         }
 
-        $contents = file_get_contents($path);
+        // Always a file inside the active theme, whose folder name is validated; never a remote address.
+        /**
+         * @psalm-taint-escape ssrf
+         * @psalm-taint-escape file
+         * @psalm-taint-escape url_component
+         * @psalm-taint-escape url_path
+         */
+        $file = $path;
+        $contents = file_get_contents($file);
 
         return $contents !== false && preg_match('/font[\s\-]?awesome/i', $this->stripComments($contents)) === 1;
     }

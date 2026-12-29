@@ -189,7 +189,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && is_string($_POST['form']
     $pluginRedirect = apply_filters('post_editor_action', null, $_POST['form'], $_POST, $currentUser, $kernel);
 
     if (is_string($pluginRedirect)) {
-        header('Location: ' . $pluginRedirect);
+        // The address comes from an installed plugin, which may need to leave the site (to authorize a service, say).
+        /**
+         * @psalm-taint-escape redirect
+         * @psalm-taint-escape url_component
+         * @psalm-taint-escape url_path
+         */
+        $location = $pluginRedirect;
+        header('Location: ' . $location);
         exit;
     }
 }

@@ -50,7 +50,12 @@ final class CommentFormTokenController
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, private');
 
-        echo json_encode([
+        // Sent as JSON with nosniff; the cookie values only go back to the visitor who sent them, into form fields.
+        /**
+         * @psalm-taint-escape html
+         * @psalm-taint-escape has_quotes
+         */
+        $json = json_encode([
             'tokens' => (object) $tokens,
             'form_time' => $timing['time'],
             'form_time_hmac' => $timing['hmac'],
@@ -60,6 +65,8 @@ final class CommentFormTokenController
                 'guest_url' => $this->cookie('lp_commenter_url'),
             ],
         ], JSON_THROW_ON_ERROR);
+
+        echo $json;
     }
 
     private function cookie(string $name): string

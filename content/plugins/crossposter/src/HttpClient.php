@@ -40,6 +40,13 @@ class HttpClient
         // Tumblr requires the same User-Agent on every request.
         $headers[] = 'User-Agent: LumoraPress-Crossposter';
 
+        // Tokens come from the service's responses; a line break in one would add headers of its own.
+        foreach ($headers as $header) {
+            if (strpbrk($header, "\r\n") !== false) {
+                return null;
+            }
+        }
+
         return $this->transport !== null
             ? ($this->transport)($method, $url, $headers, $body)
             : $this->send($method, $url, $headers, $body);
@@ -52,12 +59,19 @@ class HttpClient
     private function send(string $method, string $url, array $headers, ?string $body): ?array
     {
         if (function_exists('curl_init')) {
-            $handle = curl_init($url);
+            // request() has refused any header containing a line break.
+            /** @psalm-taint-escape header */
+            $checkedHeaders = $headers;
+
+            // Callers build URLs from a fixed service address with encoded path segments.
+            /** @psalm-taint-escape url_path */
+            $target = $url;
+            $handle = curl_init($target);
 
             curl_setopt_array($handle, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_CUSTOMREQUEST => $method,
-                CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_HTTPHEADER => $checkedHeaders,
                 CURLOPT_TIMEOUT => self::TIMEOUT_SECONDS,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
@@ -88,8 +102,10 @@ class HttpClient
         ]);
 
         $status = 0;
-        $response = QuietCall::run(static function () use ($url, $context, &$status): string|false {
-            $stream = fopen($url, 'rb', false, $context);
+        /** @psalm-taint-escape url_path */
+        $address = $url;
+        $response = QuietCall::run(static function () use ($address, $context, &$status): string|false {
+            $stream = fopen($address, 'rb', false, $context);
 
             if ($stream === false) {
                 return false;

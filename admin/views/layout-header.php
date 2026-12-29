@@ -238,6 +238,9 @@ $sidebarPluginAlerts = apply_filters('admin_sidebar_alerts', [], $currentUser);
             ],
             $adminSearch->accessibleEntries(static fn (?string $capability): bool => $currentUser->can((string) $capability)),
         );
+        // The HEX flags keep any label from closing the script element it is embedded in.
+        /** @psalm-taint-escape has_quotes */
+        $adminSearchJson = json_encode($adminSearchIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $adminSearchQuery = $page === 'admin-search' && is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
         ?>
         <form class="lp-admin__search" role="search" method="get" action="<?= esc_url(admin_url('admin-search')) ?>" data-lp-admin-search>
@@ -245,7 +248,7 @@ $sidebarPluginAlerts = apply_filters('admin_sidebar_alerts', [], $currentUser);
             <input type="search" id="lp-admin-search-input" class="lp-admin__search-input" name="q" value="<?= esc_attr($adminSearchQuery) ?>" placeholder="Search the admin (press /)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lp-admin-search-suggestions" data-lp-admin-search-input>
             <button type="submit" class="lp-button lp-admin__search-submit">Search</button>
             <ul class="lp-admin__search-suggestions" id="lp-admin-search-suggestions" role="listbox" aria-label="Matching admin screens" hidden></ul>
-            <script type="application/json" data-lp-admin-search-index><?= json_encode($adminSearchIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+            <script type="application/json" data-lp-admin-search-index><?= $adminSearchJson ?></script>
         </form>
         <?php if ($kernel->recoverySession->isActive()): ?>
             <div class="lp-alert lp-alert--warning lp-recovery-banner" role="status">

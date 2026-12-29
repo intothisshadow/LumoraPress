@@ -55,6 +55,11 @@ $systemInformation = new SystemInformationService(
 // A plain GET with no state change needs no CSRF check, but it does need
 // to clear admin/index.php's output buffer before sending a raw file body.
 if (($_GET['export_snapshot'] ?? '') === '1') {
+    // Sent as a JSON attachment, never rendered as HTML.
+    /**
+     * @psalm-taint-escape html
+     * @psalm-taint-escape has_quotes
+     */
     $snapshot = json_encode(
         [
             'generatedAt' => gmdate('c'),

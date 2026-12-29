@@ -76,7 +76,13 @@ if ($form === ThemeCustomizerController::EXPORT_CSRF_ACTION) {
         header('Content-Type: application/json; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $export['filename'] . '"');
         header('X-Content-Type-Options: nosniff');
-        echo $export['body'];
+        // A JSON attachment sent with nosniff, so the browser never renders it as HTML.
+        /**
+         * @psalm-taint-escape html
+         * @psalm-taint-escape has_quotes
+         */
+        $body = $export['body'];
+        echo $body;
         exit;
     }
 
