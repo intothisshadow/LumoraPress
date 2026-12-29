@@ -55,7 +55,7 @@ if (is_string($_GET['download_backup'] ?? null) && $_GET['download_backup'] !== 
         }
 
         header('Content-Type: application/octet-stream');
-        header('Content-Disposition: attachment; filename="' . UpdateBackupService::downloadName($downloadPath) . '"');
+        header('Content-Disposition: attachment; filename="' . UpdateBackupService::downloadName($downloadPath, (string) $kernel->config->option('site_url', '')) . '"');
         header('Content-Length: ' . (string) filesize($downloadPath));
         readfile($downloadPath);
         exit;

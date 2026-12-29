@@ -6,6 +6,7 @@ All notable changes to Lumora Press are documented in this file.
 
 ### Changed
 - "View README" on Appearance › Themes and on the Plugins screen now shows a Markdown README formatted, with headings, lists, tables and code blocks, instead of as source text. The result is sanitized: links into your own admin are shown as plain text, and pictures on other sites appear only if their host is a trusted image source. Plain-text READMEs look as before.
+- Downloaded backups are now named after your site, such as `LumoraPress-example.com-files-1.7.0-20261224-120000.zip`, so backups from several sites can be told apart. A subdirectory install includes the folder name.
 
 ## [1.7.0] — 2026-12-24
 

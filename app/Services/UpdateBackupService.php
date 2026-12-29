@@ -302,10 +302,37 @@ final class UpdateBackupService
      * The name a backup is downloaded under. The on-disk name, which already
      * carries the version and creation time, is left alone because listing,
      * pairing, pruning and restore all key on its prefix.
+     *
+     * @param string $siteUrl the configured site URL, never one built from the request
+     *
+     * @psalm-taint-escape header
      */
-    public static function downloadName(string $filename): string
+    public static function downloadName(string $filename, string $siteUrl = ''): string
     {
-        return 'LumoraPress-' . basename($filename);
+        $site = self::siteLabel($siteUrl);
+
+        $file = (string) preg_replace('/[^A-Za-z0-9._-]+/', '-', basename($filename));
+
+        return 'LumoraPress-' . ($site === '' ? '' : $site . '-') . $file;
+    }
+
+    /**
+     * Host and any subdirectory, reduced to characters safe in a file name
+     * and in a Content-Disposition header.
+     */
+    private static function siteLabel(string $siteUrl): string
+    {
+        $host = parse_url($siteUrl, PHP_URL_HOST);
+
+        if (!is_string($host) || $host === '') {
+            return '';
+        }
+
+        $path = parse_url($siteUrl, PHP_URL_PATH);
+        $label = strtolower($host . (is_string($path) ? '/' . trim($path, '/') : ''));
+        $label = (string) preg_replace('/[^a-z0-9._]+/', '-', $label);
+
+        return trim(substr($label, 0, 100), '-._');
     }
 
     /**
