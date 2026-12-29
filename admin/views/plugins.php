@@ -16,6 +16,7 @@
 /** @var \LumoraPress\Models\User $currentUser */
 
 use LumoraPress\Controllers\Admin\PluginsController;
+use LumoraPress\Core\Content\PackageReadmeRenderer;
 use LumoraPress\Core\Plugin\PluginDependencies;
 use LumoraPress\Core\Security\Csrf;
 use LumoraPress\Models\UpdateStatus;
@@ -953,7 +954,12 @@ $pluginUpdatesLastCheckedAt = (int) $kernel->config->option('update_last_checked
                         <?php if ($info->readmeFile !== null): ?>
                             <details class="lp-plugin-details__document">
                                 <summary>View README</summary>
-                                <pre><?= esc_html((string) $kernel->pluginRegistry->documentContent($info->slug, $info->readmeFile)) ?></pre>
+                                <?php $readme = (string) $kernel->pluginRegistry->documentContent($info->slug, $info->readmeFile); ?>
+                                <?php if (PackageReadmeRenderer::isMarkdown($info->readmeFile)): ?>
+                                    <div class="lp-document" tabindex="0"><?= (new PackageReadmeRenderer())->render($readme, site_url('content/plugins/' . $info->slug)) ?></div>
+                                <?php else: ?>
+                                    <pre><?= esc_html($readme) ?></pre>
+                                <?php endif; ?>
                             </details>
                         <?php endif; ?>
 
