@@ -17,11 +17,9 @@ declare(strict_types=1);
 
 /*
  * Plugin Name: Dummy Content
- * Plugin URI: https://lumorapress.org/plugins/dummy-content
  * Description: A developer-only utility that generates realistic, varied placeholder content (users, posts, pages, media, categories, tags, comments) for exercising theme/plugin rendering paths — every generated record is tagged so it can be removed in one click, leaving no trace on a real site.
  * Version: 0.2.0
  * Author: Lumora Press
- * Author URI: https://lumorapress.org
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Tags: developer, testing, dummy content

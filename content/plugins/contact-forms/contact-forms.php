@@ -17,11 +17,9 @@ declare(strict_types=1);
 
 /*
  * Plugin Name: Contact Forms
- * Plugin URI: https://lumorapress.org/plugins/contact-forms
  * Description: Build simple contact forms from a fixed set of field types (Name, Email, Subject, Message, Text, Textarea, Checkbox, Select, File Upload), embed them anywhere with the [contact_form id="1"] shortcode, and read submissions from a dedicated admin screen. Optional Akismet/reCAPTCHA/Turnstile spam protection, off by default.
  * Version: 0.3.1
  * Author: Lumora Press
- * Author URI: https://lumorapress.org
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Tags: contact form, forms, spam protection
