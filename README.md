@@ -4,7 +4,7 @@ Lumora Press is a lightweight, self-hosted PHP blogging platform inspired by the
 
 > Sit down. Write. Publish.
 
-**Current release**: 1.7.0
+**Current release**: 1.8.0
 
 ## Who is Lumora Press for?
 
@@ -40,9 +40,9 @@ Developers familiar with classic WordPress will find the overall structure famil
 - Email subscriptions to a post's or page's comments (with confirmation and unsubscribe links) and in-app notifications for signed-in users (replies, posts awaiting review, new versions, failing email, and more, each with a button to the page that handles it and a per-person mute)
 - Optional comment likes or emoji reactions, visitor reporting of comments, quoting, @mentions, role badges, and an "(edited)" marker
 - RSS, Atom, and JSON Feed (site-wide, per-category, per-tag, per-author, Pages, and comments)
-- Optional user registration, off by default and built to resist spam: accounts exist only after the emailed link is confirmed, with per-IP limits, a flood pause, disposable-email blocking, refusal of reserved names such as "support", optional administrator approval, and a hold on new accounts' first comments (Settings &rsaquo; Registration)
-- Performance settings: deferred scripts, Google Fonts hosted on your own site, reverse-proxy and CDN support, WebP thumbnails, and speed checks with recommendations (Settings &rsaquo; Performance)
-- Relevance-ranked search across posts, pages, categories, tags, and authors, with "exact phrase" and -word searches, filters (content type, category, tag, author, date range), sorting, results that update in place, title suggestions or live results as you type, recent and popular searches, "Did you mean?" spelling corrections, optional partial and fuzzy matching, and search statistics; content types, categories, and pages can be left out of search, posts can rank higher when their tags or categories match, repeated searches are answered from briefly saved results, and a Search Index panel checks the search indexes and rebuilds them, by hand or on a schedule (Settings &rsaquo; Search)
+- Optional user registration, off by default and built to resist spam: accounts exist only after the emailed link is confirmed, with per-IP limits, a flood pause, disposable-email blocking, refusal of reserved names such as "support", optional administrator approval, and a hold on new accounts' first comments (Settings › Registration)
+- Performance settings: deferred scripts, Google Fonts hosted on your own site, reverse-proxy and CDN support, WebP thumbnails, and speed checks with recommendations (Settings › Performance)
+- Relevance-ranked search across posts, pages, categories, tags, and authors, with "exact phrase" and -word searches, filters (content type, category, tag, author, date range), sorting, results that update in place, title suggestions or live results as you type, recent and popular searches, "Did you mean?" spelling corrections, optional partial and fuzzy matching, and search statistics; content types, categories, and pages can be left out of search, posts can rank higher when their tags or categories match, repeated searches are answered from briefly saved results, and a Search Index panel checks the search indexes and rebuilds them, by hand or on a schedule (Settings › Search)
 
 ### Media
 - Media library with virtual folders and metadata
@@ -81,7 +81,7 @@ Developers familiar with classic WordPress will find the overall structure famil
 - Admin-managed URL redirects
 - Configurable `robots.txt`/`noindex`
 - Optional, off-by-default anonymous install ping (see [Privacy](#privacy-anonymous-install-ping))
-- Optional comment IP address anonymization, a configurable guest Website field, and GDPR-style comment data export/erasure by commenter email (Settings &rsaquo; Privacy)
+- Optional comment IP address anonymization, a configurable guest Website field, and GDPR-style comment data export/erasure by commenter email (Settings › Privacy)
 
 For the complete feature list and implementation details, see [`docs/FEATURES.md`](docs/FEATURES.md).
 
@@ -110,30 +110,30 @@ Want to keep a "coming soon" page up at the site's URL while you install and con
 
 ## Updating
 
-Administrators can update Lumora Press entirely from within the admin panel — no FTP or SSH required — under **Maintenance &rsaquo; Updates**. You can either check GitHub Releases directly or upload an official release ZIP by hand.
+Administrators can update Lumora Press entirely from within the admin panel — no FTP or SSH required — under **Maintenance › Updates**. You can either check GitHub Releases directly or upload an official release ZIP by hand.
 
 - The update package is validated before anything is touched.
 - Core files and the database are backed up automatically first.
 - Any database migrations the new version needs run automatically.
 - Your uploads, your own themes/plugins, and your configuration are never overwritten.
-- A bundled plugin or theme you have deleted stays deleted: an update only puts back the ones still on your site. A plugin or theme that is new in a release is still added. The **Plugins** and **Appearance** &rsaquo; **Themes** screens list what you removed, with a **Restore** button, and the update result names anything it left out.
+- A bundled plugin or theme you have deleted stays deleted: an update only puts back the ones still on your site. A plugin or theme that is new in a release is still added. The **Plugins** and **Appearance** › **Themes** screens list what you removed, with a **Restore** button, and the update result names anything it left out.
 - If anything goes wrong mid-update, Lumora Press rolls back to the pre-update backup automatically.
-- If an update is interrupted partway (the browser tab was closed or the connection dropped), Maintenance &rsaquo; Updates says so and offers to **Resume** it or **Discard** it; discarding restores the backup taken at the start if any new files were already in place. No other update can be started until you choose one.
+- If an update is interrupted partway (the browser tab was closed or the connection dropped), Maintenance › Updates says so and offers to **Resume** it or **Discard** it; discarding restores the backup taken at the start if any new files were already in place. No other update can be started until you choose one.
 - If the admin panel itself ever becomes unreachable after a failed update, the backup files can also be restored by hand.
 
-The plugins bundled with Lumora Press can also be updated on their own, without updating Lumora Press itself. When a release includes a newer version of one, the **Plugins** screen marks it "Update available" with an **Update** button (use **Check for Updates** there, or on Maintenance &rsaquo; Updates, to look for new releases). The same backup, checks, and automatic rollback apply, but only that plugin's folder is replaced. If the new plugin version needs a newer Lumora Press than you're running, it's refused until you update Lumora Press first.
+The plugins bundled with Lumora Press can also be updated on their own, without updating Lumora Press itself. When a release includes a newer version of one, the **Plugins** screen marks it "Update available" with an **Update** button (use **Check for Updates** there, or on Maintenance › Updates, to look for new releases). The same backup, checks, and automatic rollback apply, but only that plugin's folder is replaced. If the new plugin version needs a newer Lumora Press than you're running, it's refused until you update Lumora Press first.
 
 Any plugin can also be updated from a ZIP you have: open the plugin's **Details** on the **Plugins** screen and use **Update from ZIP**. The ZIP must be for that same plugin. A review screen shows the installed and uploaded versions (with a warning if the ZIP is the same version or older) before anything changes. The plugin's files are swapped in one step and the previous files are put back if it fails, and whether the plugin is active and its settings are kept.
 
-The same applies to the theme bundled with Lumora Press (Lumora Classic): **Appearance** &rsaquo; **Themes** shows an "Update available" badge and an **Update** button when a release includes a newer version of it, with a **Check for Updates** button there too. Only that theme's folder is replaced, and your Theme Options are kept. A theme version that needs a newer Lumora Press (or PHP) than you're running is refused. Themes you installed yourself are never touched; update those with a new ZIP as before.
+The same applies to the theme bundled with Lumora Press (Lumora Classic): **Appearance** › **Themes** shows an "Update available" badge and an **Update** button when a release includes a newer version of it, with a **Check for Updates** button there too. Only that theme's folder is replaced, and your Theme Options are kept. A theme version that needs a newer Lumora Press (or PHP) than you're running is refused. Themes you installed yourself are never touched; update those with a new ZIP as before.
 
 Update history, backup management, and full mechanics are documented in [`docs/UPDATES.md`](docs/UPDATES.md).
 
 ## Moving Your Content
 
-**Maintenance &rsaquo; Export** downloads your site's content — posts, pages, comments, media, users, menus, and widgets, or just the ones you pick — as a single file. Themes, plugins, site settings, and passwords are never included (use Export Settings on Maintenance &rsaquo; Tools to copy settings between Lumora Press sites). Data kept by plugins isn't included either: Downloads and Link Directory each have their own Export / Import screen.
+**Maintenance › Export** downloads your site's content — posts, pages, comments, media, users, menus, and widgets, or just the ones you pick — as a single file. Themes, plugins, site settings, and passwords are never included (use Export Settings on Maintenance › Tools to copy settings between Lumora Press sites). Data kept by plugins isn't included either: Downloads and Link Directory each have their own Export / Import screen.
 
-- **Lumora Press (.zip)** keeps everything exactly as it is, for moving to another Lumora Press site or keeping as a backup. By default it also contains your uploaded images and files; uncheck "Include uploaded files" for a much smaller file that still lists every media item's details. Import it on the other site from **Maintenance &rsaquo; Import**, either by uploading it or — for an export too large for your host's upload limit, which one with uploaded files usually is — by copying it onto the server (FTP, SFTP, or your host's file manager) and entering its location; **Discover Export Files** lists any exports it finds next to your installation. If building an export that includes every uploaded file is too much for your host, export without them instead, copy the old site's `content/uploads` folder to the new server, and enter that folder when importing — each media file is read from it (**Discover Uploads Folders** finds other sites' uploads folders next to your installation). Importing the same site's export again updates what it brought in last time (or leaves it alone, if you choose) instead of creating duplicates. Imported users keep their roles but have no password yet — each one uses "Forgot password?" on the login screen before signing in.
+- **Lumora Press (.zip)** keeps everything exactly as it is, for moving to another Lumora Press site or keeping as a backup. By default it also contains your uploaded images and files; uncheck "Include uploaded files" for a much smaller file that still lists every media item's details. Import it on the other site from **Maintenance › Import**, either by uploading it or — for an export too large for your host's upload limit, which one with uploaded files usually is — by copying it onto the server (FTP, SFTP, or your host's file manager) and entering its location; **Discover Export Files** lists any exports it finds next to your installation. If building an export that includes every uploaded file is too much for your host, export without them instead, copy the old site's `content/uploads` folder to the new server, and enter that folder when importing — each media file is read from it (**Discover Uploads Folders** finds other sites' uploads folders next to your installation). Importing the same site's export again updates what it brought in last time (or leaves it alone, if you choose) instead of creating duplicates. Imported users keep their roles but have no password yet — each one uses "Forgot password?" on the login screen before signing in.
 - **WordPress WXR (.xml)** is WordPress's own export format, readable by WordPress and many other platforms. A few Lumora Press-only details (such as SEO overrides, featured-image crops, media folders, user roles, and widgets) have nowhere to go in that format; after the export you'll see a list of exactly what was left out. Like WordPress's own exports, it links to your uploaded files by address rather than containing them, so keep this site online until the importing site has fetched them. WordPress's importer downloads every file in a single request, so on a site with thousands of media files it can outlast the web server's time limit and stop partway; if that happens, raise the limit on the importing server (or ask your host to) and import again into a fresh site.
 
 An export file holds your users' email addresses and all of your unpublished content, so treat it like a backup. It can be downloaded once, and is removed from the server right after (or after an hour if it's never downloaded).
@@ -142,13 +142,13 @@ An export file holds your users' email addresses and all of your unpublished con
 
 Lumora Press includes an opt-in, off-by-default mechanism to anonymously count active installs. This provides the developer with a rough, privacy-respecting understanding of real-world adoption, including which PHP versions are still in active use — useful for deciding when support for an older PHP version can be safely phased out.
 
-- **Off by default.** Nothing is ever sent unless you explicitly enable **Anonymous install ping** in Settings &rsaquo; Privacy.
+- **Off by default.** Nothing is ever sent unless you explicitly enable **Anonymous install ping** in Settings › Privacy.
 - **What is sent, and nothing else:**
   - A randomly generated install ID, created the first time the feature is enabled. It has no relationship to your domain, content, admin account, or any other data — there is no way to trace it back to your specific site from the ping alone. Each site address gets its own ID: if you restore a backup or copy the install to a different address, it gets a new ID there instead of being counted as the original site. A hash of the address stays on your server and is never sent.
   - Your installed Lumora Press version.
   - Your PHP version.
 - **What is never sent:** your domain or site title, admin email, post/page/comment content, visitor data, or anything else.
-- **Cadence.** The ping fires once immediately when you enable the feature, then at most roughly once a month afterward. It never fires on every page load. A "Send a test ping now" button on the Settings &rsaquo; Privacy screen lets you confirm it's working without waiting a month.
+- **Cadence.** The ping fires once immediately when you enable the feature, then at most roughly once a month afterward. It never fires on every page load. A "Send a test ping now" button on the Settings › Privacy screen lets you confirm it's working without waiting a month.
 - **Independence from the update checker.** This uses a completely separate request from the GitHub release-check described above — enabling or disabling one never affects the other.
 
 ## Cookies
@@ -157,8 +157,8 @@ Lumora Press sets a small, fixed set of cookies — useful reference for writing
 
 - **Session cookie** (`lumora_press_session`). Strictly necessary: it keeps a signed-in user logged in, and for every visitor, signed in or not, it carries the security tokens that protect forms such as the comment form against forgery. Set on every visit, marked HttpOnly and SameSite=Lax, and deleted when the browser closes. It holds only a random identifier. With more than one header image set, the server also remembers in the session which header image that visitor was last shown (so the next one can follow it); no extra cookie is involved.
 - **Remember-me cookie**, set only when a user checks "Remember Me" on the login screen. Strictly necessary for the feature the user explicitly opted into; never set otherwise.
-- **`lp_commenter_name` / `lp_commenter_email` / `lp_commenter_url`** — optional convenience cookies that pre-fill a guest's name/email/website on their next comment. Off by default site-wide (Settings &rsaquo; Discussion &rsaquo; "Enable comment cookies consent"), and even when the site owner turns that on, an individual guest still has to check "Save my name/email in this browser for next time" on the comment form itself before any of the three is ever set — no guest gets these cookies without their own explicit, per-comment opt-in.
-- **`lp_voter`** — set only when a visitor who isn't signed in reacts to or reports a comment (both off by default, Settings &rsaquo; Discussion &rsaquo; Reactions &amp; Reporting). It holds a random identifier so the same browser can't react to or report one comment more than once; only a one-way hash of it is stored on the server, and it contains nothing about the visitor. Lasts one year.
+- **`lp_commenter_name` / `lp_commenter_email` / `lp_commenter_url`** — optional convenience cookies that pre-fill a guest's name/email/website on their next comment. Off by default site-wide (Settings › Discussion › "Enable comment cookies consent"), and even when the site owner turns that on, an individual guest still has to check "Save my name/email in this browser for next time" on the comment form itself before any of the three is ever set — no guest gets these cookies without their own explicit, per-comment opt-in.
+- **`lp_voter`** — set only when a visitor who isn't signed in reacts to or reports a comment (both off by default, Settings › Discussion › Reactions &amp; Reporting). It holds a random identifier so the same browser can't react to or report one comment more than once; only a one-way hash of it is stored on the server, and it contains nothing about the visitor. Lasts one year.
 
 Nothing else in Lumora Press core sets a cookie. A theme or plugin you install may set its own — check its own documentation.
 
