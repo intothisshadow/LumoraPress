@@ -18,7 +18,7 @@ declare(strict_types=1);
 /*
  * Plugin Name: Font Awesome
  * Description: First-class Font Awesome icon support for themes and plugins — configurable CDN or self-hosted delivery, an [icon] shortcode, and a small developer API (lp_icon(), lp_fontawesome_enqueue(), lp_register_icon_pack()) — without every theme/plugin bundling its own copy.
- * Version: 0.2.1
+ * Version: 0.2.2
  * Author: Lumora Press
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html

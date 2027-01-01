@@ -18,7 +18,7 @@ declare(strict_types=1);
 /*
  * Plugin Name: Page Cache
  * Description: Stores pages shown to visitors as files and serves them before the database is touched, for hosts without LiteSpeed. Cached pages keep loading while MySQL is down or out of connections.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Author: Lumora Press
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html

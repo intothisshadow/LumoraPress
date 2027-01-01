@@ -2,7 +2,11 @@
 
 All notable changes to Lumora Press are documented in this file.
 
-## [Unreleased]
+## [1.8.0] — 2027-01-01
+
+### Bundled versions
+
+- Every bundled plugin has a new version, which needs PHP 8.3: Contact Forms 0.3.2, Crossposter 0.1.1, Downloads 0.7.1, Dummy Content 0.2.1, Emoji Picker 0.2.1, Font Awesome 0.2.2, Link Directory 0.3.1, Lumora Gallery Shortcodes 0.6.2, Lumora Shield 0.4.1, Lumora Sweep 0.3.1, Page Cache 0.1.1, Site Analytics 0.2.1, Visitor Stats 0.4.1 and WordPress Importer 1.2.2. Each can be updated on its own from the Plugins screen when a release carries its package.
 
 ### Security
 - The Crossposter plugin now refuses to send a request if one of its headers contains a line break, so a malformed access token from the connected service can't add headers of its own.

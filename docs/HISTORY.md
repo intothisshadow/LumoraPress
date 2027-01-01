@@ -1149,3 +1149,51 @@ The rule that worked on the xenacentral.com host (LiteSpeed): `AddCharset UTF-8 
 - [x] Changelog entry and a test that the shipped root `.htaccess` carries the rule
 
 **2026-12-24:** The root `.htaccess` is a core path, so every update replaces it (a site owner's own edits are overwritten, with the usual "modified core file" warning). `content/themes/.htaccess` and `content/plugins/.htaccess` are not core paths, so updates never refreshed them, which is a further reason for the move. Checked in a throwaway Apache 2.4 container with `mod_headers`: CSS and JS under `content/`, `admin/` and `install/` answer with `charset=UTF-8`, while XML and PNG keep their own types. The dev install's Apache has `mod_headers` disabled, so the rule is skipped there (the `IfModule` guard makes that harmless); enabling it needs `sudo a2enmod headers`.
+
+## 1.8.0 (2027-01-01)
+
+## LP-260. Render Markdown in Theme and Plugin READMEs in the Admin
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+"View README" on Appearance › Themes and on the Plugins screen shows the file as raw text inside a `<pre>` block, so headings, lists, links, and code fences appear as Markdown source. Render it as formatted HTML instead. A theme's or plugin's README comes from a third-party package, so the output must be treated as untrusted.
+
+- [x] A `.md` README in the theme details panel is rendered as formatted HTML, using the existing `MarkdownParser` rather than a new library.
+- [x] A `.md` README in the plugin details panel is rendered the same way, through the same shared code.
+- [x] The rendered output is sanitized: no scripts, event handlers, or unsafe link schemes can reach the admin page from a theme's or plugin's README.
+- [x] Plain `README` and `README.txt` files stay preformatted text.
+- [x] Headings, lists, tables, code blocks, and images are styled to fit the details panel, including in the dark admin theme, without breaking the page's heading order or layout.
+
+## LP-261. Site Domain in Backup Download File Names
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+Backups downloaded from Maintenance › Updates are named `LumoraPress-files-{version}-{Ymd-His}.zip` (and `LumoraPress-db-…` for the database half), so downloads from several sites can't be told apart. Add the site's domain to the downloaded name, for example `LumoraPress-example.com-files-1.7.0-20261224-120000.zip`.
+
+- [x] The downloaded files backup name includes the domain, taken from the configured site URL (not the request's `Host` header).
+- [x] The database half of the pair is named the same way, so the two still match.
+- [x] The domain is reduced to safe file name characters (no scheme, port, or path), and the name falls back to the current form when no domain can be read.
+- [x] A site installed in a subdirectory gets a name that is still distinct from another site on the same domain.
+- [x] Names on disk are unchanged, so listing, restore, delete, and pruning of existing backups keep working.
+
+## LP-262. Remove the Wrong Home Page URL From Bundled Plugins
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+Every bundled plugin declares `Plugin URI` and `Author URI` on `lumorapress.org`, which is not the project's address. The Plugins screen shows the first as "Homepage" and links the author name to the second. Remove both rather than replace them.
+
+- [x] No bundled plugin header declares a `Plugin URI` or `Author URI`.
+- [x] A test keeps the wrong domain out of the bundled plugins.
+- [x] The Plugins screen details panel shows no "Homepage" row and an unlinked author name.
+
+## LP-263. Require PHP 8.3 or Newer
+
+**Status:** Complete — pending migration to HISTORY.md at next Release
+
+PHP 8.2's security support ended on 31 December 2026 and it is no longer tested, but the installer and updater still accept it. Make 8.3.0 the enforced minimum.
+
+- [x] The installer and Maintenance › Updates require PHP 8.3.0, from one shared constant.
+- [x] `version.php` declares `requires_php`, so the updater on an existing 8.2 site refuses the new release before changing any files.
+- [x] Every bundled plugin declares `Requires PHP: 8.3`.
+- [x] Tests cover the new minimum and keep `version.php` in step with it (written; to be run with the Release).
+- [x] README, changelog and project instructions state 8.3 as the required minimum.

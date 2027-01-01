@@ -18,7 +18,7 @@ declare(strict_types=1);
 /*
  * Plugin Name: Contact Forms
  * Description: Build simple contact forms from a fixed set of field types (Name, Email, Subject, Message, Text, Textarea, Checkbox, Select, File Upload), embed them anywhere with the [contact_form id="1"] shortcode, and read submissions from a dedicated admin screen. Optional Akismet/reCAPTCHA/Turnstile spam protection, off by default.
- * Version: 0.3.1
+ * Version: 0.3.2
  * Author: Lumora Press
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html

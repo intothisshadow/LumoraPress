@@ -16,7 +16,7 @@
 declare(strict_types=1);
 
 return [
-    'version' => '1.7.0',
+    'version' => '1.8.0',
     // Read from a new package by the installed updater, so older sites refuse it before changing any files.
     'requires_php' => '8.3.0',
 ];

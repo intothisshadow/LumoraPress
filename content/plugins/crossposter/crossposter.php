@@ -18,7 +18,7 @@ declare(strict_types=1);
 /*
  * Plugin Name: Crossposter
  * Description: Send a published post to Tumblr when you choose to, from the post editor. Nothing is ever sent automatically.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Author: Lumora Press
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html

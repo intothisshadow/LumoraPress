@@ -18,7 +18,7 @@ declare(strict_types=1);
 /*
  * Plugin Name: WordPress Importer
  * Description: Imports an existing WordPress site's users, categories, tags, media, pages, posts, and comments via a direct database connection or a WXR export file, plus a local copy of its uploads folder. Supports WordPress 3.5 and later — tested with WordPress 7.1.
- * Version: 1.2.1
+ * Version: 1.2.2
  * Author: Lumora Press
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html

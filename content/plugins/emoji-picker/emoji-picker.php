@@ -18,7 +18,7 @@ declare(strict_types=1);
 /*
  * Plugin Name: Emoji Picker
  * Description: A fast, fully offline emoji picker for the post/page editor toolbar — search or browse by category, a per-user recently-used list, and a small developer API (lp_emoji_picker_button(), an lp_emoji_dataset filter, an lp_emoji_inserted action) for extending it or reusing the trigger elsewhere.
- * Version: 0.2.0
+ * Version: 0.2.1
  * Author: Lumora Press
  * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
