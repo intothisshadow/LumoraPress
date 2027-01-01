@@ -24,7 +24,7 @@ declare(strict_types=1);
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Tags: links, directory, webring
  * Requires at least: 0.10.0
- * Requires PHP: 8.2
+ * Requires PHP: 8.3
  */
 
 namespace LumoraPress\Plugins\LinkDirectory;

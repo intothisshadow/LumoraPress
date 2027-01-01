@@ -24,6 +24,7 @@ use LumoraPress\Core\Hooks\HookManager;
 use LumoraPress\Core\InstallerCleanup;
 use LumoraPress\Core\Plugin\PluginRegistry;
 use LumoraPress\Core\PressConfig;
+use LumoraPress\Core\RequirementsCheck;
 use LumoraPress\Core\Theme\ThemeRegistry;
 use LumoraPress\Models\UpdateStatus;
 use RuntimeException;
@@ -1798,8 +1799,8 @@ final class UpdateService
         return [
             [
                 'label' => 'PHP version',
-                'ok' => version_compare(PHP_VERSION, '8.2.0', '>='),
-                'detail' => 'Running PHP ' . PHP_VERSION . ' (minimum 8.2.0).',
+                'ok' => version_compare(PHP_VERSION, RequirementsCheck::MINIMUM_PHP_VERSION, '>='),
+                'detail' => 'Running PHP ' . PHP_VERSION . ' (minimum ' . RequirementsCheck::MINIMUM_PHP_VERSION . ').',
             ],
             [
                 'label' => 'ZIP extension',

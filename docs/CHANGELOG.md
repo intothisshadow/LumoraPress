@@ -8,6 +8,7 @@ All notable changes to Lumora Press are documented in this file.
 - The Crossposter plugin now refuses to send a request if one of its headers contains a line break, so a malformed access token from the connected service can't add headers of its own.
 
 ### Changed
+- **PHP 8.3 or newer is now required.** The installer refuses PHP 8.2, and a site still on 8.2 cannot install this update until its PHP version is upgraded. Bundled plugins require PHP 8.3 as well.
 - "View README" on Appearance › Themes and on the Plugins screen now shows a Markdown README formatted, with headings, lists, tables and code blocks, instead of as source text. The result is sanitized: links into your own admin are shown as plain text, and pictures on other sites appear only if their host is a trusted image source. Plain-text READMEs look as before.
 - Downloaded backups are now named after your site, such as `LumoraPress-example.com-files-1.7.0-20261224-120000.zip`, so backups from several sites can be told apart. A subdirectory install includes the folder name.
 - Bundled plugins no longer declare a home page or author address, which pointed to the wrong site. The plugin details panel drops its "Homepage" row and shows the author's name without a link.

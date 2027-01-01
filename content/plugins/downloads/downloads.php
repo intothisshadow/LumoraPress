@@ -24,7 +24,7 @@ declare(strict_types=1);
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Tags: downloads, files, media
  * Requires at least: 1.3.0
- * Requires PHP: 8.2
+ * Requires PHP: 8.3
  */
 
 namespace LumoraPress\Plugins\Downloads;

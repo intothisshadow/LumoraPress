@@ -29,7 +29,7 @@ namespace LumoraPress\Core;
  */
 final class RequirementsCheck
 {
-    private const MINIMUM_PHP_VERSION = '8.2.0';
+    public const MINIMUM_PHP_VERSION = '8.3.0';
 
     /** @var array<int, string> */
     private const REQUIRED_EXTENSIONS = ['pdo', 'pdo_mysql', 'session', 'json'];
